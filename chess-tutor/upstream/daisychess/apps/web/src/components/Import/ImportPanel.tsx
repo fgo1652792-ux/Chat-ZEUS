@@ -23,8 +23,8 @@ function tag(game: string, name: string): string | undefined {
 }
 
 export function gameLabel(game: string, i: number): string {
-  const w = tag(game, 'White');
-  const b = tag(game, 'Black');
+  const w = tag(game, 'الأبيض');
+  const b = tag(game, 'الأسود');
   if (!w && !b) return `Game ${i + 1}`;
   const r = tag(game, 'Result');
   return `${w ?? '?'} – ${b ?? '?'}${r ? ` (${r})` : ''}`;
@@ -68,7 +68,7 @@ function playerLabel(p: { name: string; rating?: number }): string {
 }
 
 function errorText(e: unknown): string {
-  return e instanceof OnlineImportError ? e.message : 'Something went wrong – please try again';
+  return e instanceof OnlineImportError ? e.message : 'حدث خطأ ما، حاول مرة أخرى.';
 }
 
 export function ImportPanel({ onLoaded }: Props) {
@@ -175,7 +175,7 @@ export function ImportPanel({ onLoaded }: Props) {
         useGameStore.getState().goTo(0);
         setOnlineOk(`Loaded: ${game.white.name} – ${game.black.name}`);
         onLoaded?.();
-      } else setOnlineError('Could not read the game (invalid PGN)');
+      } else setOnlineError('تعذرت قراءة المباراة؛ ملف PGN غير صالح.');
     } catch (e) {
       if (id === seq.current) setOnlineError(errorText(e));
     } finally {
@@ -187,7 +187,7 @@ export function ImportPanel({ onLoaded }: Props) {
     if (loadFen(fen)) {
       setFenError('');
       onLoaded?.();
-    } else setFenError('Invalid FEN');
+    } else setFenError('صيغة FEN غير صالحة');
   };
 
   const loadOne = (game: string) => {
@@ -195,14 +195,14 @@ export function ImportPanel({ onLoaded }: Props) {
       useGameStore.getState().goTo(0);
       setPgnError('');
       onLoaded?.();
-    } else setPgnError('Invalid PGN');
+    } else setPgnError('صيغة PGN غير صالحة');
   };
 
   const submitText = (text: string) => {
     const list = splitPgnGames(text);
     if (list.length === 0) {
       setGames([]);
-      setPgnError('Invalid PGN');
+      setPgnError('صيغة PGN غير صالحة');
       return;
     }
     setGames(list);
