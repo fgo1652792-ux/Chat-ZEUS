@@ -220,12 +220,13 @@ export default {
         return json({ roomId, state: await init.json() }, 201);
       } catch (error) { return json({ error: error?.message || "تعذّر إنشاء الغرفة." }, 400); }
     }
-    const roomMatch = url.pathname.match(/^\\/api\\/rooms\\/([A-Z0-9]{6,12})(?:\\/(ws))?$/i);
-    if (roomMatch) {
+    const roomParts = url.pathname.split("/").filter(Boolean);
+    if (roomParts[0] === "api" && roomParts[1] === "rooms" && roomParts[2]) {
       if (!env?.CHESS_ROOM) return json({ error: "خدمة الغرف غير مهيأة." }, 503);
-      const roomId = roomMatch[1].toUpperCase();
+      const roomId = roomParts[2].toUpperCase();
+      if (!/^[A-Z0-9]{6,12}$/.test(roomId)) return json({ error: "رمز الغرفة غير صالح." }, 400);
       const stub = env.CHESS_ROOM.get(env.CHESS_ROOM.idFromName(roomId));
-      if (roomMatch[2] === "ws") return stub.fetch(new Request("https://room/ws" + url.search, request));
+      if (roomParts[3] === "ws") return stub.fetch(new Request("https://room/ws" + url.search, request));
       if (request.method === "GET") return stub.fetch(new Request("https://room/state", request));
       return json({ error: "طريقة غير مدعومة." }, 405);
     }
