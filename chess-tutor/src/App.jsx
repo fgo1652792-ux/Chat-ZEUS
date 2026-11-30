@@ -70,6 +70,8 @@ function App() {
   const [engineInfo,setEngineInfo] = useState(null);
   const [engineThinking,setEngineThinking] = useState(false);
   const [engineLevel,setEngineLevel] = useState(saved.engineLevel || 1500);
+  const [analysisBusy,setAnalysisBusy] = useState(false);
+  const [analysisResult,setAnalysisResult] = useState(null);
   const engineRef = useRef(null);
   const searchToken = useRef(0);
   const [aiProvider,setAiProvider] = useState(saved.aiProvider || "OpenAI");
@@ -278,6 +280,32 @@ function App() {
     </div>;
   }
 
+  async function analyzeCurrentPosition() {
+    if (analysisBusy) return;
+    setAnalysisBusy(true);
+    setAnalysisResult(null);
+    try {
+      const engine=getStockfish();
+      const result=await engine.bestMove(game.fen(),{
+        elo:2800,movetime:1800,
+        onInfo:(info)=>setEngineInfo({...info,score:typeof info.score==="number"?(game.turn()==="w"?info.score:-info.score):info.score})
+      });
+      if(!result) throw new Error("لا توجد نقلة قانونية في هذه الوضعية.");
+      const probe=new Chess(game.fen());
+      const move=probe.move(result);
+      setAnalysisResult({uci:result.uci,san:move?.san||result.uci,fen:game.fen()});
+    } catch(error) {
+      setStatus("تعذّر التحليل: "+(error?.message||"خطأ غير معروف"));
+    } finally { setAnalysisBusy(false); }
+  }
+  function renderAnalysis() {
+    return <div className="page-content">
+      <div className="page-title-row"><div><span className="eyebrow">STOCKFISH ANALYSIS</span><h1>تحليل الوضعية</h1><p>حلّل وضعية المباراة الحالية محلياً باستخدام Stockfish 19.</p></div><span className="status-chip"><span className="pulse-dot"/> يعمل على جهازك</span></div>
+      <div className="analysis-layout"><GlassCard className="analysis-board"><div className="section-heading compact"><div><span className="eyebrow">CURRENT POSITION</span><h3>الرقعة الحالية</h3></div><span className="move-count">{game.history().length} نقلة</span></div><div className="chessboard-wrap"><Chessboard options={{position:game.fen(),boardOrientation:orientation,arePiecesDraggable:false,boardStyle:{borderRadius:"10px",overflow:"hidden"},darkSquareStyle:{backgroundColor:boardDark},lightSquareStyle:{backgroundColor:boardLight}}}/></div><button className="primary-button full" onClick={analyzeCurrentPosition} disabled={analysisBusy}><Activity size={16}/>{analysisBusy?"جارٍ تحليل الوضعية...":"حلّل باستخدام Stockfish"}</button></GlassCard>
+      <div className="analysis-side"><GlassCard><div className="section-heading compact"><div><span className="eyebrow">ENGINE EVALUATION</span><h3>تقييم المحرك</h3></div><Gauge size={18}/></div><div className="analysis-score">{engineInfo?.score===null||engineInfo?.score===undefined?"—":typeof engineInfo.score==="number"?(engineInfo.score>0?"+":"")+engineInfo.score.toFixed(2):engineInfo.score}</div><div className="analysis-meta"><span>عمق البحث: {engineInfo?.depth||"—"}</span><span>المحرك: Stockfish 19</span></div></GlassCard><GlassCard><div className="section-heading compact"><div><span className="eyebrow">BEST MOVE</span><h3>أفضل نقلة</h3></div><Sparkles size={18}/></div>{analysisResult?<div className="best-move"><b>{analysisResult.san}</b><small>{analysisResult.uci}</small><p>هذه أفضل نقلة وجدها المحرك في زمن التحليل المحدد.</p></div>:<p className="empty-analysis">ابدأ التحليل ليظهر اقتراح المحرك هنا.</p>}</GlassCard><GlassCard><div className="section-heading compact"><div><span className="eyebrow">GAME RECORD</span><h3>سجل النقلات</h3></div></div><div className="move-table">{moveRows.length?moveRows.map(r=><div key={r.n}><span>{r.n}.</span><b>{r.w}</b><b>{r.b}</b></div>):<p>لا توجد نقلات بعد.</p>}</div></GlassCard></div></div>
+    </div>;
+  }
+
   function renderSettings() {
     const colors=[["bg","الخلفية الرئيسية"],["panel","أسطح البطاقات"],["text","النصوص"],["muted","النصوص الثانوية"],["accent","لون التمييز"],["boardLight","مربعات الرقعة الفاتحة"],["boardDark","مربعات الرقعة الداكنة"]];
     return <div className="page-content"><div className="page-title-row"><div><span className="eyebrow">PERSONALIZATION</span><h1>الإعدادات والمظهر</h1><p>اصنع مظهرك الخاص، وعدّل ألوان كل جزء من Zeus Chess.</p></div><Palette size={25}/></div><div className="settings-layout"><GlassCard><div className="section-heading compact"><div><span className="eyebrow">THEME PRESETS</span><h3>الثيمات الجاهزة</h3></div></div><div className="preset-grid">{[["obsidian","Obsidian","#050505"],["graphite","Graphite","#111318"],["emerald","Emerald","#06100d"],["midnight","Midnight","#090b18"],["ivory","Ivory","#e9e7e1"]].map(([id,name,color])=><button key={id} className={preset===id?"selected":""} onClick={()=>{applyPreset(id);setBoardLight(id==="ivory"?"#f2eee4":"#e7e2d8");setBoardDark(id==="emerald"?"#315c49":"#77766f");}}><i style={{background:color}}/><b>{name}</b>{preset===id&&<Check size={14}/>}</button>)}</div></GlassCard><GlassCard><div className="section-heading compact"><div><span className="eyebrow">CUSTOM COLORS</span><h3>تخصيص الألوان</h3></div><button className="text-button" onClick={()=>applyPreset("obsidian")}>إعادة الافتراضي</button></div><div className="color-editor">{colors.map(([key,label])=><label key={key}><span>{label}</span><div><input type="color" value={theme[key]||"#000000"} onChange={e=>key==="boardLight"?setBoardLight(e.target.value):key==="boardDark"?setBoardDark(e.target.value):updateColor(key,e.target.value)}/><code>{theme[key]|| (key==="boardLight"?boardLight:boardDark)}</code></div></label>)}</div></GlassCard><GlassCard><div className="section-heading compact"><div><span className="eyebrow">BOARD EXPERIENCE</span><h3>تجربة الرقعة</h3></div></div><div className="setting-row"><div><b>الحركة والانتقالات</b><small>تأثيرات سلسة عند تحريك القطع</small></div><input type="checkbox" defaultChecked/></div><div className="setting-row"><div><b>تمييز آخر نقلة</b><small>إظهار المربعين السابق والحالي</small></div><input type="checkbox" defaultChecked/></div><div className="setting-row"><div><b>إظهار إحداثيات الرقعة</b><small>إظهار الحروف والأرقام حول اللوحة</small></div><input type="checkbox" defaultChecked/></div></GlassCard></div></div>;
@@ -299,6 +327,7 @@ function App() {
     if(page==="home") return renderHome();
     if(page==="play") return renderPlay();
     if(page==="ai") return renderAI();
+    if(page==="analysis") return renderAnalysis();
     if(page==="settings") return renderSettings();
     return renderPlaceholder(page);
   }
@@ -311,7 +340,7 @@ function App() {
       <div className="sidebar-bottom"><div className="sidebar-tip"><Sparkles size={16}/><span>كل مباراة فرصة لتصبح أفضل.</span></div><button className="sidebar-settings" onClick={()=>setPage("settings")}><Settings size={16}/> تخصيص تجربتك</button><small>ZEUS CHESS · OPEN SOURCE</small></div>
     </aside>
     {mobileMenu&&<button className="mobile-backdrop" aria-label="إغلاق القائمة" onClick={()=>setMobileMenu(false)}/>}
-    <main className="main-area"><header className="app-topbar"><div className="topbar-left"><IconButton icon={Menu} label="القائمة" className="mobile-menu-button" onClick={()=>setMobileMenu(true)}/><div className="breadcrumb"><span>ZEUS CHESS</span><ArrowLeft size={13}/><b>{currentNav?.label||"الرئيسية"}</b></div></div><div className="topbar-right"><span className="connection-state"><span className="pulse-dot"/> محلي</span><IconButton icon={CircleHelp} label="المساعدة" onClick={()=>setStatus("المساعدة: اختر قسماً من القائمة الجانبية.")}/><IconButton icon={Bell} label="الإشعارات" onClick={()=>setStatus("لا توجد إشعارات جديدة.")}/><IconButton icon={Settings} label="الإعدادات" onClick={()=>setPage("settings")}/></div></header>{renderPage()}<footer className="app-footer"><span>ZEUS CHESS</span><span>منصة شطرنج مفتوحة وقابلة للتخصيص</span><span>v0.2 · {status}</span></footer></main>
+    <main className="main-area"><header className="app-topbar"><div className="topbar-left"><IconButton icon={Menu} label="القائمة" className="mobile-menu-button" onClick={()=>setMobileMenu(true)}/><div className="breadcrumb"><span>ZEUS CHESS</span><ArrowLeft size={13}/><b>{currentNav?.label||"الرئيسية"}</b></div></div><div className="topbar-right"><span className="connection-state"><span className="pulse-dot"/> محلي</span><IconButton icon={CircleHelp} label="المساعدة" onClick={()=>setStatus("المساعدة: اختر قسماً من القائمة الجانبية.")}/><IconButton icon={Bell} label="الإشعارات" onClick={()=>setStatus("لا توجد إشعارات جديدة.")}/><IconButton icon={Settings} label="الإعدادات" onClick={()=>setPage("settings")}/></div></header>{renderPage()}<footer className="app-footer"><span>ZEUS CHESS</span><span>منصة شطرنج مفتوحة وقابلة للتخصيص</span><span>v0.3 · {status}</span></footer></main>
   </div>;
 }
 export default App;
