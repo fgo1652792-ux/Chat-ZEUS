@@ -31,8 +31,8 @@ import styles from './ReviewPanel.module.css';
 
 type PresetKey = keyof typeof REVIEW_PRESETS;
 const PRESET_LABELS: Record<PresetKey, string> = {
-  fast: 'Fast (0.3 s/move)',
-  deep: 'Deep (depth 18)',
+  fast: 'سريع (0.3 ثانية لكل نقلة)',
+  deep: 'عميق (عمق 18)',
 };
 
 /**
@@ -40,17 +40,17 @@ const PRESET_LABELS: Record<PresetKey, string> = {
  * (engine not chosen yet); with `done` "Reviewed on server (…)." / "Reviewed in browser.".
  */
 export function reviewingLabel(runsOn: ReviewEngineInfo | undefined, done = false): string {
-  const verb = done ? 'Reviewed' : 'Reviewing';
+  const verb = done ? 'تمت المراجعة' : 'جارٍ التحليل';
   const end = done ? '.' : '…';
   if (!runsOn) return `${verb}${end}`;
-  if (runsOn.kind === 'browser') return `${verb} in browser${end}`;
+  if (runsOn.kind === 'browser') return `${verb} في المتصفح${end}`;
   const details = [
     runsOn.name,
     runsOn.threads !== undefined
       ? `${runsOn.threads} thread${runsOn.threads === 1 ? '' : 's'}`
       : undefined,
   ].filter(Boolean);
-  return `${verb} on server${details.length > 0 ? ` (${details.join(', ')})` : ''}${end}`;
+  return `${verb} على الخادم${details.length > 0 ? ` (${details.join(', ')})` : ''}${end}`;
 }
 
 function download(text: string): void {
@@ -66,7 +66,7 @@ function download(text: string): void {
 
 /** Player name from the PGN headers (`?` = unknown) or the colour. */
 function playerName(headers: Record<string, string>, color: 'white' | 'black'): string {
-  const key = color === 'white' ? 'White' : 'Black';
+  const key = color === 'white' ? 'الأبيض' : 'الأسود';
   const v = headers[key]?.trim();
   return v && v !== '?' ? v : key;
 }
@@ -105,7 +105,7 @@ function Highlights({ summary }: { summary: ReviewSummary }) {
   return (
     <div className={styles.highlights}>
       {(['white', 'black'] as const).map((color) => {
-        const name = color === 'white' ? 'White' : 'Black';
+        const name = color === 'white' ? 'الأبيض' : 'الأسود';
         const { good, improve } = h[color];
         return (
           <section key={color} className={styles.side} aria-label={`${name} highlights`}>
@@ -184,7 +184,7 @@ function TimeSummary({ summary }: { summary: ReviewSummary }) {
                   <button
                     type="button"
                     onClick={() => goTo(l.ply)}
-                    aria-label={`Longest think of ${c === 'white' ? 'White' : 'Black'}: ${formatDuration(l.ms)} on ${moveNumberLabel(startFen, l.ply)} ${moves[l.ply - 1]?.san ?? ''}, go to move`}
+                    aria-label={`Longest think of ${c === 'white' ? 'الأبيض' : 'الأسود'}: ${formatDuration(l.ms)} on ${moveNumberLabel(startFen, l.ply)} ${moves[l.ply - 1]?.san ?? ''}, go to move`}
                   >
                     {formatDuration(l.ms)} ({moveNumberLabel(startFen, l.ply)}{' '}
                     {moves[l.ply - 1]?.san})
