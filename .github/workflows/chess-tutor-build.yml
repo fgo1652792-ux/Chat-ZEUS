@@ -1,5 +1,9 @@
 name: Chess Tutor Build
 
+concurrency:
+  group: zeus-chess-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [feature/chess-tutor, feature/zeus-chess-platform]
