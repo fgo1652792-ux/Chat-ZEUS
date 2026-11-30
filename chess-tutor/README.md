@@ -1,54 +1,80 @@
 # ZEUS CHESS
 
-A full open-source chess platform in active development. The product direction combines professional chess play, offline engines, online multiplayer, learning, analysis, and a provider-independent AI coach.
+A full open-source chess platform built on top of real open-source chess software. Zeus adds its own black-glass visual identity, Arabic-first experience, AI provider center, and online room/matchmaking services.
 
-## Current project branch
+## Project
 
 - Repository: https://github.com/fgo1652792-ux/Chat-ZEUS
-- Working branch: \`feature/zeus-chess-platform\`
-- App directory: \`chess-tutor/\`
-- Upstream source snapshot: \`upstream/daisychess/\`
-- Design: deep-black glass UI, white typography and icons by default, with per-section theme customization.
+- Active branch: \`feature/zeus-chess-platform\`
+- Product source: \`chess-tutor/upstream/daisychess/\`
+- Cloudflare Worker and Durable Objects: \`chess-tutor/worker/\`
+- Default appearance: deep black glass, white text/icons, adjustable transparency and blur.
+- Arabic-first layout, touch-oriented and responsive.
 
-## Implemented in this foundation pass
+## Open-source foundations
 
-- Rebuilt the app shell with a dedicated home dashboard and navigation for play, online, puzzles, learning, analysis, AI, community, and settings.
-- Responsive Arabic-first layout designed for touch and iPad.
-- Local chessboard, legal move handling, local two-player mode, clocks, move list, undo, PGN copy, and local game persistence.
-- Stockfish 19 lite-single WebAssembly worker prepared as a local browser engine, with one thread and a bounded hash configuration for lower-memory devices.
-- Stockfish opponent levels and a live position-analysis screen.
-- AI provider center with OpenAI-compatible endpoints, Gemini and Anthropic adapters, model discovery, streaming chat, and contextual FEN/PGN prompts.
-- Theme presets and per-token color controls.
-- DaisyChess source mirrored under \`upstream/daisychess/\` for selective reuse of its engine, review, puzzle, opening, endgame and friend-room implementations.
+- DaisyChess — full web chess platform with browser Stockfish, analysis, review, puzzles, openings, endgames, live games, and friend rooms: https://github.com/refaustria/daisychess
+- Lichess — architecture and chess UX reference: https://github.com/lichess-org/lila
+- Chessground — advanced chessboard interaction reference: https://github.com/lichess-org/chessground
+- Stockfish — chess engine: https://github.com/official-stockfish/Stockfish
+- chess.js — rules and move validation: https://github.com/jhlywa/chess.js
 
-## Upstream foundations
+The exact upstream revision is recorded in \`upstream/UPSTREAM_REVISION.txt\`. Upstream code remains available in the repository; Zeus-specific UI and service additions are maintained alongside it.
 
-- DaisyChess: https://github.com/refaustria/daisychess
-- Lichess: https://github.com/lichess-org/lila
-- Chessground: https://github.com/lichess-org/chessground
-- Stockfish: https://github.com/official-stockfish/Stockfish
-- chess.js: https://github.com/jhlywa/chess.js
+## Zeus additions in this branch
 
-The imported DaisyChess revision is recorded in \`upstream/UPSTREAM_REVISION.txt\`.
+- Arabic-first home dashboard and navigation.
+- Deep-black glass theme, white typography/icons, adjustable glass opacity/blur, and independent background, card, header, sidebar, border, icon, button and board colors.
+- Provider-independent AI chess coach with OpenAI, Gemini, Anthropic, OpenRouter, DeepSeek, Groq, Mistral, Together, Fireworks, Cerebras, Cloudflare Workers AI, NVIDIA NIM, Ollama, vLLM and custom OpenAI-compatible endpoints.
+- Model discovery where supported, streaming responses, FEN/PGN context, and opt-in local key persistence.
+- Cloudflare Durable Object rooms: authoritative legal move validation, time controls, reconnectable player seats, spectators, draw offers, resignation, abort, and in-room chat.
+- Random matchmaking by time control using a separate Durable Object queue.
+- MCP endpoint and MCP App resource for ChatGPT integration.
 
 ## Local development
 
+Install the upstream workspace:
+
 \`\`\`bash
-cd chess-tutor
-npm install
-npm run dev
+cd chess-tutor/upstream/daisychess
+corepack enable
+corepack prepare pnpm@12.11.2 --activate
+pnpm install --filter @daisychess/web...
+pnpm --filter @daisychess/web dev
 \`\`\`
 
-## Build and smoke tests
+The browser app can use a locally running Worker API by setting the realtime server URL in the Online panel.
+
+## Production build and tests
+
+From \`chess-tutor/\`:
 
 \`\`\`bash
-npm run build
+npm install
+cd upstream/daisychess
+pnpm install --frozen-lockfile --filter @daisychess/web...
+pnpm --filter @daisychess/web build
+cd ../..
+rm -rf dist && mkdir dist
+cp -a upstream/daisychess/apps/web/dist/. dist/
 npm run build:worker
+npx wrangler dev --local --port 8787
+\`\`\`
+
+In another terminal:
+
+\`\`\`bash
 npm run test:worker
 \`\`\`
 
-The GitHub Actions workflow runs on \`feature/zeus-chess-platform\`, builds the Vite application, bundles the Pages Worker, runs API/MCP smoke tests, and uploads the build artifact.
+Deploy with:
 
-## Remaining platform work
+\`\`\`bash
+npx wrangler deploy --config wrangler.jsonc
+\`\`\`
 
-The online multiplayer service, guest rooms and matchmaking, persistent accounts and ratings, full game review, puzzle/opening/endgame training, tournaments/community, and the complete production AI gateway are being integrated from the imported upstream foundation and new Zeus modules. The navigation for these sections is already present; a visible section is not treated as proof that its backend is complete.
+GitHub Actions builds the full web app, bundles the Worker, tests the Worker and local Durable Object runtime, validates the Wrangler production bundle, and uploads the static build artifact.
+
+## Remaining expansion
+
+The current foundation includes local chess, browser engine tools, analysis/training, AI coaching, friend rooms and time-control matchmaking. Full account identity, persistent player profiles and ratings, tournament management, clubs, moderation, and a larger social layer remain subsequent platform work. Navigation or a placeholder screen is not treated as a completed backend feature.
