@@ -33,6 +33,10 @@ async function responseOrError(response:Response):Promise<Response>{
   try{const data=await response.json();detail=data.error?.message||data.message||JSON.stringify(data);}catch{}
   throw new Error('HTTP '+response.status+(detail?': '+detail:''));
 }
+async function proxyProviderRequest(targetUrl:string,method:'GET'|'POST',key:string,body?:unknown):Promise<Response>{
+ const response=await fetch(window.location.origin+'/api/ai/proxy',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({url:targetUrl,method,apiKey:key,body})});
+ return await responseOrError(response);
+}
 export async function discoverModels(provider:ProviderName,base:string,key:string):Promise<string[]>{
   if(!key&&!['Ollama','vLLM'].includes(provider))throw new Error('أدخل مفتاح API أولاً.');
   const url=baseUrl(base||defaultBase(provider));
@@ -46,7 +50,9 @@ export async function discoverModels(provider:ProviderName,base:string,key:strin
     const d=await r.json() as {data?:{id:string}[]};
     return (d.data||[]).map(m=>m.id);
   }
-  const r=await responseOrError(await fetch(url+'/models',{headers:{authorization:'Bearer '+key}}));
+  let r:Response;
+  try{r=await responseOrError(await fetch(url+'/models',{headers:{authorization:'Bearer '+key}}));}
+  catch(error){if(error instanceof TypeError)r=await proxyProviderRequest(url+'/models','GET',key);else throw error;}
   const d=await r.json() as {data?:({id?:string;name?:string}|string)[];models?:({id?:string;name?:string}|string)[]};
   return (d.data||d.models||[]).map(m=>typeof m==='string'?m:m.id||m.name||'').filter(Boolean);
 }
@@ -87,6 +93,9 @@ export async function streamChat(provider:ProviderName,base:string,key:string,mo
     return;
   }
   if(!url)throw new Error('أدخل Base URL لهذا المزود.');
-  const r=await responseOrError(await fetch(url+'/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify({model,messages,stream:true,temperature:.35})}));
+  const body={model,messages,stream:true,temperature:.35};
+  let r:Response;
+  try{r=await responseOrError(await fetch(url+'/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify(body)}));}
+  catch(error){if(error instanceof TypeError)r=await proxyProviderRequest(url+'/chat/completions','POST',key,body);else throw error;}
   await readSSE(r,onToken);
 }
