@@ -148,7 +148,7 @@ function mobileConfig(): UserConfig {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), stockfishEngines(), cspReportCollector()],
+  plugins: [react(), stockfishEngines({ builds: ['lite', 'lite-single'] }), cspReportCollector()],
   define: buildInfoDefines(false),
   ...(mode === MOBILE_MODE ? mobileConfig() : {}),
   resolve: {
