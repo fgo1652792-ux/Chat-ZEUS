@@ -214,6 +214,7 @@ export default {
     if (url.pathname === "/mcp" && request.method === "GET") {
       return new Response("MCP Streamable HTTP endpoint. Send JSON-RPC requests with POST.", { status: 405, headers: { ...cors, "content-type": "text/plain" } });
     }
-    if (env?.ASSETS) return env.ASSETS.fetch(request);\n    return new Response("Not found", { status: 404, headers: cors });
+    if (env?.ASSETS) return env.ASSETS.fetch(request);
+    return new Response("Not found", { status: 404, headers: cors });
   }
 };
