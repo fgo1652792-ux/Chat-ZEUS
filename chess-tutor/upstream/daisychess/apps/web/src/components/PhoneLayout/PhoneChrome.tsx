@@ -38,6 +38,7 @@ export const MORE_TABS: { id: TabId; label: string }[] = [
   { id: 'explorer', label: 'المستكشف' },
   { id: 'ai', label: 'مدرب AI' },
   { id: 'community', label: 'المجتمع' },
+  { id: 'profile', label: 'ملفي الشخصي' },
   { id: 'settings', label: 'الإعدادات' },
 ];
 
