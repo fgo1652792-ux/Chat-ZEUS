@@ -4,6 +4,7 @@ export type TabId =
   | 'home'
   | 'ai'
   | 'community'
+  | 'profile'
   | 'moves'
   | 'play'
   | 'openings'
