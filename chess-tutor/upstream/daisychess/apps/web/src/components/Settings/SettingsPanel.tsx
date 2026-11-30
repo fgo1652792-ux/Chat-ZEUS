@@ -28,21 +28,21 @@ import styles from './SettingsPanel.module.css';
 import { ThemeStudio } from './ThemeStudio';
 
 const HIGHLIGHT_LABEL: Record<HighlightStyle, string> = {
-  classic: 'Classic',
-  subtle: 'Subtle',
-  none: 'None',
+  classic: 'كلاسيكي',
+  subtle: 'هادئ',
+  none: 'بدون',
 };
 
 const PREMOVE_LABEL: Record<PremoveMode, string> = {
-  none: 'Off',
-  single: 'One premove',
-  queue: 'Queue (several)',
+  none: 'إيقاف',
+  single: 'نقلة مسبقة واحدة',
+  queue: 'قائمة نقلات مسبقة',
 };
 
 const REVIEW_ENGINE_LABEL: Record<ReviewEnginePreference, string> = {
-  auto: 'Auto (server when available)',
-  browser: 'Browser',
-  server: 'Server',
+  auto: 'تلقائي (الخادم عند توفره)',
+  browser: 'المتصفح',
+  server: 'الخادم',
 };
 
 /** Where the game review runs (ADR-014); next to the engine server settings. */
@@ -140,7 +140,7 @@ function ServerTokenField() {
           aria-pressed={shown}
           onClick={() => setShown((v) => !v)}
         >
-          {shown ? 'Hide' : 'Show'}
+          {shown ? 'إخفاء' : 'إظهار'}
         </button>
         <button type="submit" className={styles.reset} disabled={!dirty}>
           Save token
@@ -149,9 +149,9 @@ function ServerTokenField() {
       <p id={`${id}-help`} className={styles.help} role="status">
         {saved && !dirty
           ? token
-            ? 'Saved. Server engines reconnect with the new token.'
-            : 'Token removed.'
-          : 'Only needed when the engine server requires one. Stored in this browser.'}
+            ? 'تم الحفظ. ستُعاد اتصالات المحركات باستخدام الرمز الجديد.'
+            : 'تم حذف الرمز.'
+          : 'يُستخدم فقط عندما يتطلب خادم المحرك رمز وصول. يُحفظ في هذا المتصفح.'}
       </p>
       <div className={styles.tokenRow}>
         <button type="button" className={styles.reset} disabled={token === ''} onClick={copyLink}>
@@ -162,7 +162,7 @@ function ServerTokenField() {
           className={styles.reset}
           disabled={token === ''}
           testId="setup-link-share"
-          content={() => ({ title: 'DaisyChess server setup', url: setupLink(token) })}
+          content={() => ({ title: 'إعداد خادم Zeus Chess', url: setupLink(token) })}
           onResult={(r) => r === 'shared' && setLinkCopied('shared')}
         />
       </div>
