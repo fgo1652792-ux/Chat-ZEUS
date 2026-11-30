@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { connectRoom, disconnectRoom, sendRoomMessage } from '../../online/connection';
-import { ensureProfile } from '../../profile/profileStore';
+import { ensureProfile, readStoredProfile } from '../../profile/profileStore';
 import { useOnlineStore } from '../../online/onlineStore';
 import { useGameStore } from '../../store/gameStore';
 import styles from './OnlinePanel.module.css';
@@ -10,7 +10,7 @@ function apiDefault(){try{return localStorage.getItem(API_KEY)||window.location.
 function clockText(ms:number){const sec=Math.max(0,Math.ceil(ms/1000));return Math.floor(sec/60).toString().padStart(2,'0')+':'+(sec%60).toString().padStart(2,'0');}
 export function OnlinePanel(){
  const [apiBase,setApiBase]=useState(apiDefault);
- const [name,setName]=useState('لاعب زيوس');
+ const [name,setName]=useState(readStoredProfile()?.profile.displayName||'لاعب زيوس');
  const [roomCode,setRoomCode]=useState('');
  const [baseSeconds,setBaseSeconds]=useState(600);
  const [incrementSeconds,setIncrementSeconds]=useState(0);
