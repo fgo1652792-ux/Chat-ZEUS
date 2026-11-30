@@ -34,7 +34,7 @@ async function responseOrError(response:Response):Promise<Response>{
   throw new Error('HTTP '+response.status+(detail?': '+detail:''));
 }
 export async function discoverModels(provider:ProviderName,base:string,key:string):Promise<string[]>{
-  if(!key)throw new Error('أدخل مفتاح API أولاً.');
+  if(!key&&!['Ollama','vLLM'].includes(provider))throw new Error('أدخل مفتاح API أولاً.');
   const url=baseUrl(base||defaultBase(provider));
   if(provider==='Google Gemini'){
     const r=await responseOrError(await fetch(url+'/models?key='+encodeURIComponent(key)));
@@ -65,7 +65,7 @@ async function readSSE(response:Response,onToken:(token:string)=>void){
   }
 }
 export async function streamChat(provider:ProviderName,base:string,key:string,model:string,messages:ChatMessage[],onToken:(token:string)=>void):Promise<void>{
-  if(!key)throw new Error('أدخل مفتاح المزود في إعدادات المدرب.');
+  if(!key&&!['Ollama','vLLM'].includes(provider))throw new Error('أدخل مفتاح المزود في إعدادات المدرب.');
   if(!model)throw new Error('اختر نموذجاً أولاً.');
   const url=baseUrl(base||defaultBase(provider));
   if(provider==='Google Gemini'){
