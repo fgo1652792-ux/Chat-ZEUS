@@ -24,6 +24,7 @@ export function OnlinePanel(){
  const active=useOnlineStore(s=>s.active);
  const connected=useOnlineStore(s=>s.connected);
  const roomId=useOnlineStore(s=>s.roomId);
+ const tournamentId=useOnlineStore(s=>s.tournamentId);
  const color=useOnlineStore(s=>s.color);
  const role=useOnlineStore(s=>s.role);
  const status=useOnlineStore(s=>s.status);
@@ -142,7 +143,7 @@ export function OnlinePanel(){
     <button onClick={()=>sendRoomMessage({type:'draw_offer'})} disabled={!connected||status!=='playing'}>عرض التعادل</button>
     {drawOffer&&drawOffer!==color&&<button onClick={()=>sendRoomMessage({type:'draw_accept'})}>قبول التعادل</button>}
     <button onClick={()=>sendRoomMessage({type:'resign'})} disabled={!connected||status!=='playing'}>استسلام</button>
-    <button onClick={()=>sendRoomMessage({type:'abort'})} disabled={!connected||status!=='playing'||moves>0}>إلغاء المباراة</button>
+    <button onClick={()=>sendRoomMessage({type:'abort'})} disabled={!connected||status!=='playing'||moves>0||!!tournamentId}>إلغاء المباراة</button>
    </div>
    <div className={styles.chat}><b>محادثة المباراة</b><div className={styles.messages}>{chat.map((m,i)=><p key={i}><strong>{m.name}:</strong> {m.text}</p>)}</div><div className={styles.chatInput}><input value={chatInput} onChange={e=>setChatInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&sendChat()} maxLength={300} placeholder="اكتب رسالة..."/><button onClick={sendChat}>إرسال</button></div></div>
    {error&&<p className={styles.error} role="alert">{error}</p>}
