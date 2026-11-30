@@ -37,7 +37,7 @@ export function OnlinePanel(){
  const clockReceivedAt=useOnlineStore(s=>s.clockReceivedAt);
  const moves=useGameStore(s=>s.moves.length);
  useEffect(()=>{const id=window.setInterval(()=>setClockTick(Date.now()),1000);return()=>window.clearInterval(id);},[]);
- function showClock(side:'white'|'black'){let value=clocks[side+'Ms'];if(status==='playing'&&turn===side&&clockReceivedAt)value-=Math.max(0,clockTick-clockReceivedAt);return baseMs?clockText(value):'∞';}
+ function showClock(side:'white'|'black'){let value=side==='white'?clocks.whiteMs:clocks.blackMs;if(status==='playing'&&turn===side&&clockReceivedAt)value-=Math.max(0,clockTick-clockReceivedAt);return baseMs?clockText(value):'∞';}
  useEffect(()=>{
   const room=new URLSearchParams(window.location.search).get('room');
   if(room&&!autoJoined.current){autoJoined.current=true;setRoomCode(room.toUpperCase());join(room.toUpperCase());}
