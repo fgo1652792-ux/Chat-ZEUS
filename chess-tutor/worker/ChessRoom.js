@@ -201,7 +201,7 @@ export class ChessRoom extends DurableObject {
     if(data.type==="draw_accept"){
       if(this.room.status==="playing"&&this.room.drawOffer&&this.room.drawOffer!==color){
         this.room.status="finished";this.room.result={winner:null,reason:"draw-agreement"};
-        this.room.clocks.lastTickAt=null;await this.ctx.storage.deleteAlarm();await this.save();
+        this.room.clocks.lastTickAt=null;await this.ctx.storage.deleteAlarm();await this.persistResult();await this.save();
         this.broadcast({type:"state",state:this.snapshot()});
       }return;
     }
