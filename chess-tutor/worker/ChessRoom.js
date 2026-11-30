@@ -107,7 +107,8 @@ export class ChessRoom extends DurableObject {
     const white=this.room.players.white;
     const black=this.room.players.black;
     const whiteId=white?.userId||null;
-    const blackId=black?.userId||null;
+    let blackId=black?.userId||null;
+    if(whiteId&&whiteId===blackId)blackId=null;
     const result=this.room.result.winner==="white"?"white":this.room.result.winner==="black"?"black":"draw";
     const now=new Date().toISOString();
     let whiteBefore=null,blackBefore=null,whiteDelta=0,blackDelta=0,rated=false;
@@ -121,11 +122,9 @@ export class ChessRoom extends DurableObject {
         whiteDelta=Math.round(32*(score-expected));blackDelta=-whiteDelta;rated=true;
       }
       const statements=[];
-      if(rated){
-        const whiteWin=result==="white"?1:0,blackWin=result==="black"?1:0,draw=result==="draw"?1:0;
-        statements.push(db.prepare("UPDATE profiles SET rating=MAX(100,rating+?),games_played=games_played+1,wins=wins+?,draws=draws+?,losses=losses+?,updated_at=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM games WHERE room_id=?)").bind(whiteDelta,whiteWin,draw,blackWin,now,whiteId,this.room.id));
-        statements.push(db.prepare("UPDATE profiles SET rating=MAX(100,rating+?),games_played=games_played+1,wins=wins+?,draws=draws+?,losses=losses+?,updated_at=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM games WHERE room_id=?)").bind(blackDelta,blackWin,draw,whiteWin,now,blackId,this.room.id));
-      }
+      const whiteWin=result==="white"?1:0,blackWin=result==="black"?1:0,draw=result==="draw"?1:0;
+      if(whiteId)statements.push(db.prepare("UPDATE profiles SET rating=MAX(100,rating+?),games_played=games_played+1,wins=wins+?,draws=draws+?,losses=losses+?,updated_at=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM games WHERE room_id=?)").bind(rated?whiteDelta:0,whiteWin,draw,blackWin,now,whiteId,this.room.id));
+      if(blackId)statements.push(db.prepare("UPDATE profiles SET rating=MAX(100,rating+?),games_played=games_played+1,wins=wins+?,draws=draws+?,losses=losses+?,updated_at=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM games WHERE room_id=?)").bind(rated?blackDelta:0,blackWin,draw,whiteWin,now,blackId,this.room.id));
       const gameId=crypto.randomUUID();
       statements.push(db.prepare("INSERT OR IGNORE INTO games (id,room_id,white_user_id,black_user_id,white_name,black_name,pgn,initial_fen,result,reason,base_ms,increment_ms,rated,white_rating_before,black_rating_before,white_rating_delta,black_rating_delta,started_at,ended_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
         .bind(gameId,this.room.id,whiteId,blackId,white?.name||"الأبيض",black?.name||"الأسود",this.room.pgn||"",this.room.initialFen||new Chess().fen(),result,this.room.result.reason,this.room.baseMs,this.room.incrementMs,rated?1:0,whiteBefore,blackBefore,rated?whiteDelta:null,rated?blackDelta:null,new Date(this.room.startedAt||this.room.createdAt).toISOString(),now));
