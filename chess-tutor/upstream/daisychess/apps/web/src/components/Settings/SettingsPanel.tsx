@@ -53,7 +53,7 @@ function ReviewEngineField() {
   return (
     <div className={styles.group}>
       <label className={styles.field}>
-        Review engine
+        محرك مراجعة المباريات
         <select
           value={value}
           aria-describedby={`${id}-help`}
@@ -83,7 +83,7 @@ function ServerTokenField() {
   const token = useSettingsStore((s) => s.serverToken);
   const setServerToken = useSettingsStore((s) => s.setServerToken);
   const [draft, setDraft] = useState(token);
-  const [shown, setShown] = useState(false);
+  const [shown, setإظهارn] = useState(false);
   const [saved, setSaved] = useState(false);
   const [linkCopied, setLinkCopied] = useState<'copied' | 'shared' | 'failed' | null>(null);
   const id = useId();
@@ -113,10 +113,10 @@ function ServerTokenField() {
   return (
     <form className={styles.group} onSubmit={onSubmit} aria-labelledby={`${id}-legend`}>
       <span id={`${id}-legend`} className={styles.legend}>
-        Engine server
+        خادم المحرك
       </span>
       <label className={styles.field} htmlFor={SERVER_TOKEN_INPUT_ID}>
-        Server access token
+        رمز الوصول إلى الخادم
       </label>
       <div className={styles.tokenRow}>
         <input
@@ -138,12 +138,12 @@ function ServerTokenField() {
           type="button"
           className={styles.reset}
           aria-pressed={shown}
-          onClick={() => setShown((v) => !v)}
+          onClick={() => setإظهارn((v) => !v)}
         >
           {shown ? 'إخفاء' : 'إظهار'}
         </button>
         <button type="submit" className={styles.reset} disabled={!dirty}>
-          Save token
+          حفظ الرمز
         </button>
       </div>
       <p id={`${id}-help`} className={styles.help} role="status">
@@ -155,10 +155,10 @@ function ServerTokenField() {
       </p>
       <div className={styles.tokenRow}>
         <button type="button" className={styles.reset} disabled={token === ''} onClick={copyLink}>
-          Copy link for another device
+          نسخ رابط الإعداد لجهاز آخر
         </button>
         <ShareButton
-          label="Share link"
+          label="مشاركة الرابط"
           className={styles.reset}
           disabled={token === ''}
           testId="setup-link-share"
@@ -193,8 +193,8 @@ export function SettingsPanel() {
       <LichessAccountSection />
 
       <fieldset className={styles.group}>
-        <legend>Board colours</legend>
-        <div className={styles.swatches} role="radiogroup" aria-label="Board theme">
+        <legend>ألوان الرقعة</legend>
+        <div className={styles.swatches} role="radiogroup" aria-label="سمة الرقعة">
           {boardThemes.map((t) => (
             <button
               key={t.id}
@@ -214,19 +214,19 @@ export function SettingsPanel() {
         </div>
         <div className={styles.row}>
           <label className={styles.inline}>
-            Custom light
+            لون المربعات الفاتحة
             <input
               type="color"
-              aria-label="Custom light square"
+              aria-label="لون المربعات الفاتحة square"
               value={custom.light}
               onChange={(e) => s.setCustomBoard({ ...custom, light: e.target.value })}
             />
           </label>
           <label className={styles.inline}>
-            Custom dark
+            لون المربعات الداكنة
             <input
               type="color"
-              aria-label="Custom dark square"
+              aria-label="لون المربعات الداكنة square"
               value={custom.dark}
               onChange={(e) => s.setCustomBoard({ ...custom, dark: e.target.value })}
             />
@@ -235,7 +235,7 @@ export function SettingsPanel() {
       </fieldset>
 
       <label className={styles.field}>
-        Piece set
+        مجموعة القطع
         <select value={s.pieceSet} onChange={(e) => s.set({ pieceSet: e.target.value })}>
           {pieceSets.map((p) => (
             <option key={p.id} value={p.id}>
@@ -246,7 +246,7 @@ export function SettingsPanel() {
       </label>
 
       <label className={styles.field}>
-        Highlight style
+        أسلوب التمييز
         <select
           value={s.highlightStyle}
           onChange={(e) => s.set({ highlightStyle: e.target.value as HighlightStyle })}
@@ -265,7 +265,7 @@ export function SettingsPanel() {
           checked={s.coordinates}
           onChange={(e) => s.set({ coordinates: e.target.checked })}
         />
-        Show coordinates
+        إظهار إحداثيات الرقعة
       </label>
 
       <label className={styles.check}>
@@ -274,7 +274,7 @@ export function SettingsPanel() {
           checked={s.sound}
           onChange={(e) => s.set({ sound: e.target.checked })}
         />
-        Sound
+        الصوت
       </label>
 
       {isNativeApp() && (
@@ -284,7 +284,7 @@ export function SettingsPanel() {
             checked={s.haptics}
             onChange={(e) => s.set({ haptics: e.target.checked })}
           />
-          Haptic feedback
+          الاهتزاز اللمسي
         </label>
       )}
 
@@ -294,7 +294,7 @@ export function SettingsPanel() {
           checked={s.autoReview}
           onChange={(e) => s.set({ autoReview: e.target.checked })}
         />
-        Analyse games automatically after loading
+        تحليل المباريات تلقائياً بعد تحميلها
       </label>
 
       <label className={styles.check}>
