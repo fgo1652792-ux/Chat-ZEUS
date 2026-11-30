@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { StockfishEngine } from "./engine/stockfish.js";
 import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import {
@@ -65,6 +66,11 @@ function App() {
   const [clockRunning,setClockRunning] = useState(false);
   const [status,setStatus] = useState("ابدأ مباراة جديدة، أو اختر قطعة على الرقعة للعب.");
   const [lastMove,setLastMove] = useState(null);
+  const [engineInfo,setEngineInfo] = useState(null);
+  const [engineThinking,setEngineThinking] = useState(false);
+  const [engineLevel,setEngineLevel] = useState(saved.engineLevel || 1500);
+  const engineRef = useRef(null);
+  const searchToken = useRef(0);
   const [aiProvider,setAiProvider] = useState(saved.aiProvider || "OpenAI");
   const [aiModel,setAiModel] = useState(saved.aiModel || "gpt-4.1-mini");
   const [apiBase,setApiBase] = useState(saved.apiBase || "");
@@ -84,8 +90,10 @@ function App() {
     document.documentElement.style.setProperty("--glass",theme.glass);
     document.documentElement.style.setProperty("--board-light",boardLight);
     document.documentElement.style.setProperty("--board-dark",boardDark);
-    localStorage.setItem(STORE,JSON.stringify({theme,preset,gameMode, pgn:game.pgn(),aiProvider,aiModel,apiBase,apiKey,customModel}));
-  },[theme,preset,gameMode,game,aiProvider,aiModel,apiBase,apiKey,customModel,boardLight,boardDark]);
+    localStorage.setItem(STORE,JSON.stringify({theme,preset,gameMode, pgn:game.pgn(),aiProvider,aiModel,apiBase,apiKey,customModel,engineLevel}));
+  },[theme,preset,gameMode,game,aiProvider,aiModel,apiBase,apiKey,customModel,engineLevel,boardLight,boardDark]);
+
+  useEffect(() => () => { searchToken.current += 1; engineRef.current?.dispose(); engineRef.current = null; }, []);
 
   useEffect(() => {
     if (!clockRunning || game.isGameOver()) return;
@@ -104,23 +112,16 @@ function App() {
   },[game]);
 
   function newGame(mode=gameMode) {
+    searchToken.current += 1; setEngineThinking(false); setEngineInfo(null);
     setGame(new Chess()); setGameMode(mode); setOrientation("white"); setLastMove(null);
     const [base,inc]=selectedTime.split("+").map(Number);
     setClockWhite(base*60); setClockBlack(base*60); setClockRunning(selectedTime!=="∞");
     setStatus(mode==="local"?"مباراة محلية: الأبيض يبدأ. مرّر الجهاز للاعب الأسود بعد نقلتك.":mode==="computer"?"مباراة جديدة ضد الحاسوب. الأبيض يبدأ.":"مباراة تدريبية جديدة. الأبيض يبدأ.");
     setPage("play");
   }
-  function engineReply(current) {
-    if (current.isGameOver()) return current;
-    const legal=current.moves({verbose:true});
-    if (!legal.length) return current;
-    const ranked=legal.map(m=>{
-      let score=(m.captured?({p:1,n:3,b:3,r:5,q:9}[m.captured]||0):0)+(m.san.includes("+")?1.5:0)+(m.san.includes("#")?100:0);
-      return {m,score:score+Math.random()*0.25};
-    }).sort((a,b)=>b.score-a.score);
-    const choice=ranked[0].m;
-    current.move({from:choice.from,to:choice.to,promotion:"q"});
-    return current;
+  function getStockfish() {
+    if (!engineRef.current) engineRef.current = new StockfishEngine();
+    return engineRef.current;
   }
   function playMove(from,to) {
     if(game.isGameOver()) return false;
@@ -133,13 +134,36 @@ function App() {
     setStatus(move.san+(next.isCheckmate()?" — كش مات!":next.isCheck()?" — كش!":""));
     setClockRunning(true);
     if(gameMode==="computer" && !next.isGameOver()) {
-      window.setTimeout(()=>{
-        const reply=new Chess(next.fen());
-        engineReply(reply);
-        const h=reply.history({verbose:true}).slice(-1)[0];
-        setLastMove(h?{from:h.from,to:h.to}:null); setGame(reply);
-        setStatus(reply.isGameOver()?"انتهت المباراة.":reply.isCheck()?"الخصم أعطى كش. دورك الآن.":"نقلة الحاسوب: "+(h?.san||"").toString()+". دورك الآن.");
-      },450);
+      const token = ++searchToken.current;
+      setEngineThinking(true);
+      setStatus("Stockfish 19 يفكر في أفضل رد...");
+      window.setTimeout(async()=>{
+        if (token !== searchToken.current) return;
+        try {
+          const engine = getStockfish();
+          const replyMove = await engine.bestMove(next.fen(), {
+            elo: engineLevel,
+            movetime: 550,
+            onInfo: (info) => setEngineInfo({
+              ...info,
+              score: typeof info.score === "number" ? -info.score : info.score
+            })
+          });
+          if (token !== searchToken.current) return;
+          if (!replyMove) throw new Error("لم يُرجع المحرك نقلة صالحة.");
+          const reply = new Chess(next.fen());
+          const played = reply.move(replyMove);
+          if (!played) throw new Error("أعاد المحرك نقلة غير قانونية وتم رفضها.");
+          setLastMove({from:played.from,to:played.to});
+          setGame(reply);
+          setEngineThinking(false);
+          setStatus(reply.isGameOver()?"انتهت المباراة.":reply.isCheck()?"Stockfish أعطى كش. دورك الآن.":"نقلة Stockfish: "+played.san+". دورك الآن.");
+        } catch (error) {
+          if (token !== searchToken.current) return;
+          setEngineThinking(false);
+          setStatus("تعذّر تشغيل Stockfish: "+(error?.message || "خطأ غير معروف"));
+        }
+      },120);
     }
     return true;
   }
@@ -172,9 +196,9 @@ function App() {
 
   function renderBoard() {
     return <div className="board-frame">
-      <div className="eval-rail"><span>+0.0</span><div className="eval-track"><i/></div></div>
+      <div className="eval-rail"><span>{engineInfo?.score===null||engineInfo?.score===undefined?"—":typeof engineInfo.score==="number"?(engineInfo.score>0?"+":"")+engineInfo.score.toFixed(1):engineInfo.score}</span><div className="eval-track"><i/></div></div>
       <div className="board-area">
-        <div className="player-row"><div className="player-avatar"><Bot size={18}/></div><div className="player-meta"><b>{gameMode==="local"?"الأسود":gameMode==="computer"?"Zeus Engine":"أنت"}</b><small>{gameMode==="computer"?"خصم الحاسوب":"اللاعب الأسود"}</small></div><strong className="clock">{formatClock(clockBlack)}</strong></div>
+        <div className="player-row"><div className="player-avatar"><Bot size={18}/></div><div className="player-meta"><b>{gameMode==="local"?"الأسود":gameMode==="computer"?"Stockfish 19":"أنت"}</b><small>{gameMode==="computer"?(engineThinking?"يفكر الآن":"محرك محلي · دون إنترنت"):"اللاعب الأسود"}</small></div><strong className="clock">{formatClock(clockBlack)}</strong></div>
         <div className="chessboard-wrap"><Chessboard options={{position:game.fen(),boardOrientation:orientation,onPieceDrop:({sourceSquare,targetSquare})=>playMove(sourceSquare,targetSquare),allowDragging:!game.isGameOver()&&(gameMode!=="computer"||game.turn()==="w"),animationDuration:180,boardStyle:{borderRadius:"9px",overflow:"hidden"},darkSquareStyle:{backgroundColor:boardDark},lightSquareStyle:{backgroundColor:boardLight},squareStyles}}/></div>
         <div className="player-row"><div className="player-avatar self"><Crown size={18}/></div><div className="player-meta"><b>أنت</b><small>الأبيض · 1200</small></div><strong className="clock">{formatClock(clockWhite)}</strong></div>
       </div>
@@ -212,9 +236,9 @@ function App() {
     return <div className="page-content play-page">
       <div className="page-title-row"><div><span className="eyebrow">ساحة اللعب</span><h1>العب الشطرنج</h1><p>اختر خصمك وتحكم في كل تفاصيل المباراة.</p></div><div className="online-indicator"><span className="pulse-dot"/> جاهز للعب</div></div>
       <div className="play-layout"><GlassCard className="board-card"><div className="board-toolbar"><div><b>{gameMode==="computer"?"ضد الذكاء الاصطناعي":gameMode==="local"?"لاعبان محلياً":"مباراة تدريبية"}</b><small>{game.isGameOver()?"انتهت المباراة":status}</small></div><div className="toolbar-actions"><IconButton icon={ArrowDownLeft} label="تدوير الرقعة" onClick={()=>setOrientation(v=>v==="white"?"black":"white")}/><IconButton icon={MoreHorizontal} label="خيارات المباراة" onClick={()=>setStatus("خيارات المباراة: تراجع، إعادة، أو تصدير PGN.")}/></div></div>{renderBoard()}<div className="board-controls"><button onClick={undoMove} disabled={game.history().length===0}><History size={16}/> تراجع</button><button onClick={()=>{navigator.clipboard?.writeText(game.pgn());setStatus("تم نسخ سجل المباراة بصيغة PGN.");}}><Download size={16}/> تصدير PGN</button><button onClick={()=>newGame(gameMode)}><Zap size={16}/> مباراة جديدة</button></div></GlassCard>
-      <div className="play-side"><GlassCard><div className="section-heading compact"><div><span className="eyebrow">إعداد المباراة</span><h3>خصمك ووقتك</h3></div><Settings size={17}/></div><div className="mode-switch"><button className={gameMode==="computer"?"active":""} onClick={()=>newGame("computer")}><Bot size={15}/> حاسوب</button><button className={gameMode==="local"?"active":""} onClick={()=>newGame("local")}><Users size={15}/> محلي</button></div><label className="field-label">وقت المباراة</label><div className="time-options">{["1+0","3+2","5+0","10+0","15+10","∞"].map(t=><button key={t} className={selectedTime===t?"selected":""} onClick={()=>setSelectedTime(t)}>{t}</button>)}</div><label className="field-label">لون قطعك</label><div className="color-options"><button onClick={()=>setOrientation("white")} className={orientation==="white"?"selected":""}>♔ الأبيض</button><button onClick={()=>setOrientation("black")} className={orientation==="black"?"selected":""}>♚ الأسود</button></div><button className="primary-button full" onClick={()=>newGame(gameMode)}><Play size={16}/> بدء مباراة جديدة</button></GlassCard>
+      <div className="play-side"><GlassCard><div className="section-heading compact"><div><span className="eyebrow">إعداد المباراة</span><h3>خصمك ووقتك</h3></div><Settings size={17}/></div><div className="mode-switch"><button className={gameMode==="computer"?"active":""} onClick={()=>newGame("computer")}><Bot size={15}/> حاسوب</button><button className={gameMode==="local"?"active":""} onClick={()=>newGame("local")}><Users size={15}/> محلي</button></div><label className="field-label">مستوى Stockfish</label><select className="dark-input" value={engineLevel} onChange={e=>setEngineLevel(Number(e.target.value))}><option value="1320">مبتدئ · 1320</option><option value="1500">سهل · 1500</option><option value="1800">متوسط · 1800</option><option value="2100">متقدم · 2100</option><option value="2400">قوي · 2400</option><option value="2800">قريب من القوة الكاملة · 2800</option></select><label className="field-label">وقت المباراة</label><div className="time-options">{["1+0","3+2","5+0","10+0","15+10","∞"].map(t=><button key={t} className={selectedTime===t?"selected":""} onClick={()=>setSelectedTime(t)}>{t}</button>)}</div><label className="field-label">لون قطعك</label><div className="color-options"><button onClick={()=>setOrientation("white")} className={orientation==="white"?"selected":""}>♔ الأبيض</button><button onClick={()=>setOrientation("black")} className={orientation==="black"?"selected":""}>♚ الأسود</button></div><button className="primary-button full" onClick={()=>newGame(gameMode)}><Play size={16}/> بدء مباراة جديدة</button></GlassCard>
       <GlassCard><div className="section-heading compact"><div><span className="eyebrow">سجل المباراة</span><h3>النقلات</h3></div><span className="move-count">{game.history().length}</span></div><div className="move-table">{moveRows.length?moveRows.map(r=><div key={r.n}><span>{r.n}.</span><b>{r.w}</b><b>{r.b}</b></div>):<p>لم تبدأ أي نقلة بعد.</p>}</div></GlassCard>
-      <GlassCard className="hint-card"><Sparkles size={17}/><div><b>تلميح</b><small>سيظهر هنا تقييم المحرك واقتراحاته عند تفعيل Stockfish.</small></div></GlassCard></div></div>
+      <GlassCard className="hint-card"><Sparkles size={17}/><div><b>تلميح</b><small>يعمل Stockfish 19 محلياً بخيط واحد وذاكرة محدودة للحفاظ على سلاسة الأجهزة اللوحية. عمق البحث والتقييم يظهران أثناء التفكير.</small></div></GlassCard></div></div>
     </div>;
   }
 
