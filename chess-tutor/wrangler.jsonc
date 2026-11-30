@@ -39,5 +39,13 @@
   ],
   "observability": {
     "enabled": true
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "zeus-chess-platform",
+      "database_id": "ae4c4493-e61b-4673-b176-8bdbdab1057a",
+      "migrations_dir": "migrations"
+    }
+  ]
 }
