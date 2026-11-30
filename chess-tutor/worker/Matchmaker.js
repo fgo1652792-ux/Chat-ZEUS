@@ -18,7 +18,8 @@ export class Matchmaker extends DurableObject {
       try{return ws.deserializeAttachment()?.queued===true;}catch{return false;}
     });
     if(waiting.length){
-      const first=waiting[0];
+      const first=waiting.find(ws=>{try{const candidate=ws.deserializeAttachment();return Math.abs((candidate.rating||1200)-rating)<=200;}catch{return false;}})||waiting.find(ws=>{try{return Date.now()-(ws.deserializeAttachment()?.joinedAt||Date.now())>=15000;}catch{return false;}});
+      if(!first){server.send(JSON.stringify({type:"queued",position:waiting.length+1}));return new Response(null,{status:101,webSocket:client});}
       const firstData=first.deserializeAttachment();
       const roomId=crypto.randomUUID().replace(/-/g,"").slice(0,8).toUpperCase();
       const stub=this.env.CHESS_ROOM.get(this.env.CHESS_ROOM.idFromName(roomId));
