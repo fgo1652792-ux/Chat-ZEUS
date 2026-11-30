@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { AnalysisPanel } from './components/Analysis/AnalysisPanel';
+import { HomePanel } from './components/Home/HomePanel';
 import { PreviewBanner } from './components/Analysis/PreviewBanner';
 import { analysisShapes, reviewShapes } from './components/Analysis/shapes';
 import { Board } from './components/Board/Board';
@@ -47,6 +48,8 @@ import {
 } from './store/gameStore';
 import styles from './App.module.css';
 
+const AIChatPanel = lazy(() => import('./components/AI/AIChatPanel').then((m) => ({ default: m.AIChatPanel })));
+const CommunityPanel = lazy(() => import('./components/Community/CommunityPanel').then((m) => ({ default: m.CommunityPanel })));
 const PlayPanel = lazy(() =>
   import('./components/Play/PlayPanel').then((m) => ({ default: m.PlayPanel })),
 );
@@ -80,17 +83,20 @@ const SettingsPanel = lazy(() =>
 );
 
 const TABS: { id: TabId; label: string }[] = [
-  { id: 'moves', label: 'Moves' },
-  { id: 'play', label: 'Play' },
-  { id: 'openings', label: 'Openings' },
-  { id: 'puzzles', label: 'Puzzles' },
-  { id: 'endgames', label: 'Endgames' },
-  { id: 'live', label: 'Live' },
-  { id: 'friend', label: 'Friend' },
-  { id: 'import', label: 'Import' },
-  { id: 'review', label: 'Review' },
-  { id: 'explorer', label: 'Explorer' },
-  { id: 'settings', label: 'Settings' },
+  { id: 'home', label: 'الرئيسية' },
+  { id: 'moves', label: 'النقلات' },
+  { id: 'play', label: 'اللعب' },
+  { id: 'openings', label: 'الافتتاحيات' },
+  { id: 'puzzles', label: 'الألغاز' },
+  { id: 'endgames', label: 'النهايات' },
+  { id: 'live', label: 'مباشر' },
+  { id: 'friend', label: 'صديق' },
+  { id: 'import', label: 'استيراد' },
+  { id: 'review', label: 'مراجعة' },
+  { id: 'explorer', label: 'المستكشف' },
+  { id: 'ai', label: 'مدرب AI' },
+  { id: 'community', label: 'المجتمع' },
+  { id: 'settings', label: 'الإعدادات' },
 ];
 
 /** Scrolls the tab row horizontally so that the tab `id` is fully visible. */
@@ -136,11 +142,11 @@ export function statusText(s: GameState): string {
     case 'checkmate':
       return `Checkmate — ${side === 'white' ? 'Black' : 'White'} wins`;
     case 'stalemate':
-      return 'Stalemate — draw';
+      return 'تعادل بسبب الجمود';
     case 'draw':
-      return 'Draw';
+      return 'تعادل';
     default:
-      if (isCheck(s)) return 'Check!';
+      if (isCheck(s)) return 'كش!';
       return `${side === 'white' ? 'White' : 'Black'} to move`;
   }
 }
@@ -269,16 +275,17 @@ export function App() {
   // Phone + Puzzles tab (puzzles, rush, mistake training) or Endgames tab: the panel has its own
   // status line, so the general one is not rendered at all (no duplicate aria-live announcement).
   const hideStatus = phone && (tab === 'puzzles' || tab === 'endgames');
+  const isHome = tab === 'home';
   useBoardKeys();
   // The tab row scrolls horizontally on narrow panels: keep the active tab visible (only the row
   // scrolls, never the page, unlike scrollIntoView).
   useEffect(() => revealTab(tabsRef.current, tab), [tab]);
   return (
-    <div className={styles.app} data-layout={phone ? 'phone' : undefined}>
+    <div className={styles.app} data-layout={phone ? 'phone' : undefined} data-home={isHome ? 'true' : undefined}>
       <header className={styles.header}>
         <h1 className={styles.title}>
-          <img className={styles.logo} src="/brand/daisy.svg" alt="" width={28} height={28} />
-          DaisyChess
+          <img className={styles.logo} src="/brand/zeus.svg" alt="" width={28} height={28} />
+          ZEUS CHESS
         </h1>
         <div className={styles.headerActions}>
           <AccountChip />
@@ -288,85 +295,44 @@ export function App() {
       </header>
       <Notice />
       <main className={styles.main}>
+        {isHome ? <HomePanel /> : <>
         <BoardColumn>
           <ConnectedEvalBar />
           <div className={styles.boardWrap}>
-            <p id="board-note" className={styles.srOnly}>
-              The board is operated with the mouse or touch. Keyboard users: step through the game
-              with the arrow keys, use the move list, the FEN field or the Import tab.
-            </p>
+            <p id="board-note" className={styles.srOnly}>حرّك القطع باللمس أو السحب. استخدم سجل النقلات وحقول FEN والاستيراد.</p>
             <ConnectedBoard />
             <PreviewBanner />
             <PlayIndicator />
           </div>
         </BoardColumn>
-        {phone && (
-          <Suspense fallback={<div className={styles.actionPlaceholder} />}>
-            <ActionBar />
-          </Suspense>
-        )}
-        <section className={styles.side} data-testid={phone ? 'phone-panel' : undefined}>
+        {phone && <Suspense fallback={<div className={styles.actionPlaceholder} />}><ActionBar /></Suspense>}
+        <section className={styles.side} data-testid={phone ? "phone-panel" : undefined}>
           {!phone && <EngineToggle />}
-          {!hideStatus && (
-            <p
-              className={alert ? `${styles.status} ${styles.statusAlert}` : styles.status}
-              data-testid="status"
-              role="status"
-              aria-live="polite"
-            >
-              {roomStatus ?? statusText(state)}
-            </p>
-          )}
+          {!hideStatus && <p className={alert ? styles.status + " " + styles.statusAlert : styles.status} data-testid="status" role="status" aria-live="polite">{roomStatus ?? statusText(state)}</p>}
           {!phone && <Controls />}
           <AnalysisPanel />
-          {!phone && (
-            <div ref={tabsRef} className={styles.tabs} role="tablist" aria-label="Game panels">
-              {TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  id={`tab-${t.id}`}
-                  aria-selected={tab === t.id}
-                  aria-controls="tabpanel-main"
-                  tabIndex={tab === t.id ? 0 : -1}
-                  className={tab === t.id ? styles.tabActive : styles.tab}
-                  onClick={() => setTab(t.id)}
-                  onKeyDown={(e) => onTabKeyDown(e, tab, setTab)}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          )}
-          <div
-            className={styles.content}
-            role="tabpanel"
-            id="tabpanel-main"
-            aria-labelledby={phone ? phoneTabLabelId(tab) : `tab-${tab}`}
-          >
-            {tab === 'moves' && <MoveList />}
-            {tab === 'import' && (
-              <ImportPanel
-                onLoaded={() => {
-                  // The auto review may already have switched to the Review tab.
-                  if (useUiStore.getState().activeTab === 'import') setTab('moves');
-                }}
-              />
-            )}
-            <Suspense fallback={<p className={styles.loading}>Loading…</p>}>
-              {tab === 'play' && <PlayPanel />}
-              {tab === 'openings' && <OpeningsPanel />}
-              {tab === 'puzzles' && <PuzzlesPanel />}
-              {tab === 'endgames' && <EndgamesPanel />}
-              {tab === 'live' && <LivePanel />}
-              {tab === 'friend' && <FriendPanel />}
-              {tab === 'review' && <ReviewPanel />}
-              {tab === 'explorer' && <ExplorerPanel />}
-              {tab === 'settings' && <SettingsPanel />}
+          {!phone && <div ref={tabsRef} className={styles.tabs} role="tablist" aria-label="لوحات الشطرنج">
+            {TABS.map((t) => <button key={t.id} type="button" role="tab" id={"tab-" + t.id} aria-selected={tab === t.id} aria-controls="tabpanel-main" tabIndex={tab === t.id ? 0 : -1} className={tab === t.id ? styles.tabActive : styles.tab} onClick={() => setTab(t.id)} onKeyDown={(e) => onTabKeyDown(e, tab, setTab)}>{t.label}</button>)}
+          </div>}
+          <div className={styles.content} role="tabpanel" id="tabpanel-main" aria-labelledby={phone ? phoneTabLabelId(tab) : "tab-" + tab}>
+            {tab === "moves" && <MoveList />}
+            {tab === "import" && <ImportPanel onLoaded={() => { if (useUiStore.getState().activeTab === "import") setTab("moves"); }} />}
+            <Suspense fallback={<p className={styles.loading}>جارٍ التحميل...</p>}>
+              {tab === "play" && <PlayPanel />}
+              {tab === "openings" && <OpeningsPanel />}
+              {tab === "puzzles" && <PuzzlesPanel />}
+              {tab === "endgames" && <EndgamesPanel />}
+              {tab === "live" && <LivePanel />}
+              {tab === "friend" && <FriendPanel />}
+              {tab === "review" && <ReviewPanel />}
+              {tab === "explorer" && <ExplorerPanel />}
+              {tab === "settings" && <SettingsPanel />}
+              {tab === "ai" && <AIChatPanel />}
+              {tab === "community" && <CommunityPanel />}
             </Suspense>
           </div>
         </section>
+        </>}
       </main>
       {phone && <BottomTabs />}
     </div>
