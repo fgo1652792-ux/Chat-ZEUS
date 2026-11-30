@@ -2,7 +2,7 @@ name: Chess Tutor Build
 
 on:
   push:
-    branches: [feature/chess-tutor]
+    branches: [feature/chess-tutor, feature/zeus-chess-platform]
     paths:
       - "chess-tutor/**"
       - "!chess-tutor/dist/**"
