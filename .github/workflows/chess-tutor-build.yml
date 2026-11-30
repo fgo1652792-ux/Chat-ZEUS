@@ -29,7 +29,7 @@ jobs:
           node-version: 20
       - run: npm install
       - name: Install pnpm workspace
-        run: corepack prepare pnpm@12.11.2 --activate
+        run: corepack enable && corepack prepare pnpm@12.11.2 --activate
       - name: Install upstream workspace dependencies
         working-directory: chess-tutor/upstream/daisychess
         run: pnpm install --frozen-lockfile --filter @daisychess/web...
