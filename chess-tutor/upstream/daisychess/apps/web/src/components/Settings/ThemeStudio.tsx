@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import styles from './ThemeStudio.module.css';
-type Theme = {bg:string;surface:string;border:string;text:string;muted:string;accent:string;boardLight:string;boardDark:string;opacity:number;blur:number};
-const DEFAULT:Theme={bg:'#050505',surface:'#151515',border:'#363636',text:'#f7f7f7',muted:'#999999',accent:'#ffffff',boardLight:'#e8e3d9',boardDark:'#77736c',opacity:78,blur:22};
+type Theme = {bg:string;surface:string;header:string;sidebar:string;border:string;text:string;muted:string;accent:string;icon:string;boardLight:string;boardDark:string;opacity:number;blur:number};
+const DEFAULT:Theme={bg:'#050505',surface:'#151515',header:'#0b0b0b',sidebar:'#101010',border:'#363636',text:'#f7f7f7',muted:'#999999',accent:'#ffffff',icon:'#ffffff',boardLight:'#e8e3d9',boardDark:'#77736c',opacity:78,blur:22};
 const PRESETS:Record<string,Theme>={
  Obsidian:DEFAULT,
  Graphite:{...DEFAULT,bg:'#111318',surface:'#20232a',border:'#414650',accent:'#d6dce7',muted:'#aab1bf'},
@@ -17,12 +17,15 @@ function apply(t:Theme){
  root.setAttribute('data-theme',t.bg==='#e9e7e1'?'light':'dark');
  root.style.setProperty('--bg',t.bg);
  root.style.setProperty('--surface',rgba(t.surface,t.opacity/100));
+ root.style.setProperty('--header-bg',rgba(t.header,t.opacity/100));
+ root.style.setProperty('--sidebar-bg',rgba(t.sidebar,t.opacity/100));
  root.style.setProperty('--surface-2',rgba(t.surface,Math.min(1,t.opacity/100+.08)));
  root.style.setProperty('--border',rgba(t.border,.68));
  root.style.setProperty('--border-strong',t.border);
  root.style.setProperty('--text',t.text);
  root.style.setProperty('--text-muted',t.muted);
  root.style.setProperty('--accent',t.accent);
+ root.style.setProperty('--icon-color',t.icon);
  root.style.setProperty('--accent-contrast',t.bg==='#e9e7e1'?'#fff':'#050505');
  root.style.setProperty('--accent-ink',t.accent);
  root.style.setProperty('--accent-soft',rgba(t.accent,.12));
@@ -35,10 +38,10 @@ function apply(t:Theme){
 export function ThemeStudio(){
  const [theme,setTheme]=useState<Theme>(load);
  useEffect(()=>{apply(theme);try{localStorage.setItem(KEY,JSON.stringify(theme));}catch{}},[theme]);
- type ColorKey='bg'|'surface'|'border'|'text'|'muted'|'accent'|'boardLight'|'boardDark';
+ type ColorKey='bg'|'surface'|'header'|'sidebar'|'border'|'text'|'muted'|'accent'|'icon'|'boardLight'|'boardDark';
  const colors:[ColorKey,string][]=[
-  ['bg','الخلفية العامة'],['surface','البطاقات والزجاج'],['border','الحدود والفواصل'],
-  ['text','النصوص'],['muted','النصوص الثانوية'],['accent','الأيقونات والأزرار'],
+  ['bg','الخلفية العامة'],['surface','البطاقات والزجاج'],['header','خلفية الشريط العلوي'],['sidebar','خلفية اللوحة الجانبية'],['border','الحدود والفواصل'],
+  ['text','النصوص'],['muted','النصوص الثانوية'],['accent','لون الأزرار والتأكيد'],['icon','لون الأيقونات'],
   ['boardLight','مربعات الرقعة الفاتحة'],['boardDark','مربعات الرقعة الداكنة']
  ];
  function set<K extends keyof Theme>(key:K,value:Theme[K]){setTheme(t=>({...t,[key]:value}));}
