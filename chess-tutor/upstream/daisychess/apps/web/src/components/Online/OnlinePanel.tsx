@@ -15,6 +15,7 @@ export function OnlinePanel(){
  const [incrementSeconds,setIncrementSeconds]=useState(0);
  const [chatInput,setChatInput]=useState('');
  const [busy,setBusy]=useState(false);
+ const [clockTick,setClockTick]=useState(Date.now());
  const autoJoined=useRef(false);
  const active=useOnlineStore(s=>s.active);
  const connected=useOnlineStore(s=>s.connected);
@@ -28,7 +29,12 @@ export function OnlinePanel(){
  const drawOffer=useOnlineStore(s=>s.drawOffer);
  const chat=useOnlineStore(s=>s.chat);
  const error=useOnlineStore(s=>s.error);
+ const turn=useOnlineStore(s=>s.turn);
+ const baseMs=useOnlineStore(s=>s.baseMs);
+ const clockReceivedAt=useOnlineStore(s=>s.clockReceivedAt);
  const moves=useGameStore(s=>s.moves.length);
+ useEffect(()=>{const id=window.setInterval(()=>setClockTick(Date.now()),1000);return()=>window.clearInterval(id);},[]);
+ function showClock(side:'white'|'black'){let value=clocks[side+'Ms'];if(status==='playing'&&turn===side&&clockReceivedAt)value-=Math.max(0,clockTick-clockReceivedAt);return baseMs?clockText(value):'∞';}
  useEffect(()=>{
   const room=new URLSearchParams(window.location.search).get('room');
   if(room&&!autoJoined.current){autoJoined.current=true;setRoomCode(room.toUpperCase());join(room.toUpperCase());}
@@ -85,8 +91,8 @@ export function OnlinePanel(){
   {active&&<section className={styles.room}>
    <div className={styles.roomHead}><div><span className={styles.eyebrow}>ROOM CODE</span><strong>{roomId}</strong><small>{status==='waiting'?'بانتظار اللاعب الثاني':status==='playing'?'المباراة جارية':'المباراة منتهية'}</small></div><div className={styles.roomActions}><button onClick={()=>void copyInvite()}>نسخ رابط الدعوة</button><button onClick={leave}>مغادرة</button></div></div>
    <div className={styles.players}>
-    <div className={styles.player}><span className={styles.piece}>♔</span><div><b>{players.white?.name||'بانتظار الأبيض'}</b><small>الأبيض {color==='white'?'· أنت':''}</small></div><strong>{baseSeconds?clockText(clocks.whiteMs):'∞'}</strong></div>
-    <div className={styles.player}><span className={styles.piece}>♚</span><div><b>{players.black?.name||'بانتظار الأسود'}</b><small>الأسود {color==='black'?'· أنت':''}</small></div><strong>{baseSeconds?clockText(clocks.blackMs):'∞'}</strong></div>
+    <div className={styles.player}><span className={styles.piece}>♔</span><div><b>{players.white?.name||'بانتظار الأبيض'}</b><small>الأبيض {color==='white'?'· أنت':''}</small></div><strong>{showClock('white')}</strong></div>
+    <div className={styles.player}><span className={styles.piece}>♚</span><div><b>{players.black?.name||'بانتظار الأسود'}</b><small>الأسود {color==='black'?'· أنت':''}</small></div><strong>{showClock('black')}</strong></div>
    </div>
    {!connected&&<p className={styles.wait}>انقطع الاتصال. يمكنك إعادة الاتصال دون فقدان المباراة.</p>}
    {connected&&role==='spectator'&&<p className={styles.wait}>دخلت كمشاهد؛ مقعدا اللاعبين مشغولان.</p>}
