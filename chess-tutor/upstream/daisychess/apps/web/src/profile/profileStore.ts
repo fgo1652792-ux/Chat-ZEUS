@@ -31,3 +31,10 @@ export async function profileFetch<T=any>(apiBase:string,path:string,init:Reques
  if(!response.ok)throw new Error(data.error||'تعذّر تنفيذ الطلب.');
  return data as T;
 }
+
+export async function restoreProfile(apiBase:string,token:string):Promise<StoredProfile>{
+ const response=await fetch(apiBase.replace(/\/+$/,'')+'/api/profile/me',{headers:{authorization:'Bearer '+token}});
+ const data=await response.json();
+ if(!response.ok||!data.profile)throw new Error(data.error||'مفتاح الملف الشخصي غير صالح.');
+ const value:StoredProfile={token,profile:data.profile as UserProfile};saveStoredProfile(value);return value;
+}
