@@ -6,6 +6,37 @@ export { ChessRoom, Matchmaker };
 
 const APP_HTML = __APP_HTML__;
 const RESOURCE_URI = "ui://zeus-chess/board-v1";
+
+const STATIC_BASE="https://raw.githubusercontent.com/fgo1652792-ux/Chat-ZEUS/feature/zeus-chess-platform/chess-tutor/dist";
+function staticHeaders(path,upstream){
+  const headers=new Headers(upstream||{});
+  const ext=path.split(".").pop()?.toLowerCase();
+  const types={html:"text/html; charset=utf-8",js:"text/javascript; charset=utf-8",css:"text/css; charset=utf-8",svg:"image/svg+xml",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",ico:"image/x-icon",json:"application/json; charset=utf-8",webmanifest:"application/manifest+json; charset=utf-8",wasm:"application/wasm",woff2:"font/woff2",woff:"font/woff",ttf:"font/ttf",txt:"text/plain; charset=utf-8"};
+  if(types[ext])headers.set("content-type",types[ext]);
+  headers.set("cross-origin-opener-policy","same-origin");
+  headers.set("cross-origin-embedder-policy","require-corp");
+  headers.set("cross-origin-resource-policy","same-origin");
+  headers.set("x-content-type-options","nosniff");
+  headers.set("cache-control",path.startsWith("/assets/")?"public, max-age=31536000, immutable":"no-cache");
+  return headers;
+}
+async function serveStatic(request,url){
+  if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Not found",{status:404});
+  if(url.pathname==="/"||url.pathname==="/index.html"){
+    return new Response(request.method==="HEAD"?null:APP_HTML,{headers:staticHeaders("/",{"content-type":"text/html; charset=utf-8"})});
+  }
+  const target=STATIC_BASE+url.pathname;
+  try{
+    const upstream=await fetch(target,{cf:{cacheEverything:true,cacheTtl:url.pathname.startsWith("/assets/")?31536000:300}});
+    if(upstream.status===404){
+      return new Response(request.method==="HEAD"?null:APP_HTML,{headers:staticHeaders("/",{"content-type":"text/html; charset=utf-8"})});
+    }
+    return new Response(request.method==="HEAD"?null:upstream.body,{status:upstream.status,headers:staticHeaders(url.pathname,upstream.headers)});
+  }catch{
+    return new Response("Static asset unavailable",{status:502,headers:{"content-type":"text/plain; charset=utf-8"}});
+  }
+}
+
 const VALUES = { p: 100, n: 320, b: 335, r: 500, q: 900, k: 20000 };
 const PIECES_AR = { p: "الجندي", n: "الحصان", b: "الفيل", r: "القلعة", q: "الوزير", k: "الملك" };
 const cors = {
