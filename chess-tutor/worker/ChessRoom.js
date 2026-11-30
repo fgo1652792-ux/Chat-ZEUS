@@ -24,7 +24,7 @@ export class ChessRoom extends DurableObject {
         const game=new Chess();
         this.room={
           id:String(body.roomId||crypto.randomUUID().slice(0,8).toUpperCase()),
-          createdAt:Date.now(),status:"waiting",fen:game.fen(),pgn:"",
+          createdAt:Date.now(),startedAt:null,initialFen:game.fen(),status:"waiting",fen:game.fen(),pgn:"",
           players:{white:null,black:null},baseMs,incrementMs,
           clocks:{whiteMs:baseMs,blackMs:baseMs,lastTickAt:null},
           result:null,drawOffer:null,chat:[],lastMove:null
@@ -46,6 +46,7 @@ export class ChessRoom extends DurableObject {
       server.serializeAttachment({role:seat.role,color:seat.color,token:seat.token,name});
       if(this.room.status==="waiting"&&this.room.players.white&&this.room.players.black){
         this.room.status="playing";
+        this.room.startedAt=Date.now();
         this.room.clocks.lastTickAt=Date.now();
         if(this.room.baseMs>0)await this.ctx.storage.setAlarm(Date.now()+this.room.clocks.whiteMs);
       }
@@ -98,6 +99,44 @@ export class ChessRoom extends DurableObject {
     };
   }
 
+
+  async persistResult(){
+    if(!this.room||this.room.persisted||!this.room.result||this.room.result.reason==="aborted")return;
+    const db=this.env?.DB;
+    if(!db)return;
+    const white=this.room.players.white;
+    const black=this.room.players.black;
+    const whiteId=white?.userId||null;
+    const blackId=black?.userId||null;
+    const result=this.room.result.winner==="white"?"white":this.room.result.winner==="black"?"black":"draw";
+    const now=new Date().toISOString();
+    let whiteBefore=null,blackBefore=null,whiteDelta=0,blackDelta=0,rated=false;
+    try{
+      if(whiteId&&blackId&&whiteId!==blackId){
+        const rows=await db.prepare("SELECT id,rating FROM profiles WHERE id IN (?,?)").bind(whiteId,blackId).all();
+        const ratings=new Map((rows.results||[]).map(row=>[row.id,Number(row.rating)||1200]));
+        whiteBefore=ratings.get(whiteId)??1200;blackBefore=ratings.get(blackId)??1200;
+        const score=result==="white"?1:result==="black"?0:0.5;
+        const expected=1/(1+Math.pow(10,(blackBefore-whiteBefore)/400));
+        whiteDelta=Math.round(32*(score-expected));blackDelta=-whiteDelta;rated=true;
+      }
+      const statements=[];
+      if(rated){
+        const whiteWin=result==="white"?1:0,blackWin=result==="black"?1:0,draw=result==="draw"?1:0;
+        statements.push(db.prepare("UPDATE profiles SET rating=MAX(100,rating+?),games_played=games_played+1,wins=wins+?,draws=draws+?,losses=losses+?,updated_at=? WHERE id=?").bind(whiteDelta,whiteWin,draw,blackWin,now,whiteId));
+        statements.push(db.prepare("UPDATE profiles SET rating=MAX(100,rating+?),games_played=games_played+1,wins=wins+?,draws=draws+?,losses=losses+?,updated_at=? WHERE id=?").bind(blackDelta,blackWin,draw,whiteWin,now,blackId));
+      }
+      const gameId=crypto.randomUUID();
+      statements.push(db.prepare("INSERT INTO games (id,room_id,white_user_id,black_user_id,white_name,black_name,pgn,initial_fen,result,reason,base_ms,increment_ms,rated,white_rating_before,black_rating_before,white_rating_delta,black_rating_delta,started_at,ended_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(gameId,this.room.id,whiteId,blackId,white?.name||"الأبيض",black?.name||"الأسود",this.room.pgn||"",this.room.initialFen||new Chess().fen(),result,this.room.result.reason,this.room.baseMs,this.room.incrementMs,rated?1:0,whiteBefore,blackBefore,rated?whiteDelta:null,rated?blackDelta:null,new Date(this.room.startedAt||this.room.createdAt).toISOString(),now));
+      await db.batch(statements);
+      this.room.persisted=true;
+      this.room.result={...this.room.result,gameId,rated,ratingChanges:rated?{white:whiteDelta,black:blackDelta,whiteBefore,blackBefore,whiteAfter:Math.max(100,whiteBefore+whiteDelta),blackAfter:Math.max(100,blackBefore+blackDelta)}:null};
+    }catch(error){
+      this.room.persistError=String(error?.message||"database error").slice(0,160);
+    }
+  }
+
   async save(){await this.ctx.storage.put("room",this.room);}
   send(ws,data){try{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data));}catch{}}
   broadcast(data){for(const ws of this.ctx.getWebSockets())this.send(ws,data);}
@@ -129,7 +168,7 @@ export class ChessRoom extends DurableObject {
         if(this.room.clocks[color+"Ms"]<=0){
           this.room.clocks[color+"Ms"]=0;this.room.status="finished";
           this.room.result={winner:other(color),reason:"time"};this.room.clocks.lastTickAt=null;
-          await this.save();this.broadcast({type:"state",state:this.snapshot()});return;
+          await this.persistResult();await this.save();this.broadcast({type:"state",state:this.snapshot()});return;
         }
       }
       const game=new Chess();
@@ -153,7 +192,7 @@ export class ChessRoom extends DurableObject {
         const next=other(color);
         await this.ctx.storage.setAlarm(now+this.room.clocks[next+"Ms"]);
       }
-      await this.save();this.broadcast({type:"state",state:this.snapshot()});return;
+      await this.persistResult();await this.save();this.broadcast({type:"state",state:this.snapshot()});return;
     }
     if(data.type==="draw_offer"){
       if(this.room.status!=="playing")return;
@@ -206,7 +245,7 @@ export class ChessRoom extends DurableObject {
     if(this.room.clocks[color+"Ms"]<=0){
       this.room.clocks[color+"Ms"]=0;this.room.status="finished";
       this.room.result={winner:other(color),reason:"time"};
-      await this.save();this.broadcast({type:"state",state:this.snapshot()});return;
+      await this.persistResult();await this.save();this.broadcast({type:"state",state:this.snapshot()});return;
     }
     this.room.clocks.lastTickAt=Date.now();
     await this.save();
