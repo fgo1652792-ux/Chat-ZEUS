@@ -1,54 +1,54 @@
-# ZEUS Chess Tutor
+# ZEUS CHESS
 
-Arabic-first interactive chess tutor, designed for touch screens and beginner lessons.
+A full open-source chess platform in active development. The product direction combines professional chess play, offline engines, online multiplayer, learning, analysis, and a provider-independent AI coach.
 
-## Live deployment
+## Current project branch
 
-- Website: https://zeus-chess-tutor.pages.dev
-- MCP endpoint: https://zeus-chess-tutor.pages.dev/mcp
-- Hosting: Cloudflare Pages Direct Upload (Pages Worker)
-- Source: `fgo1652792-ux/Chat-ZEUS`, branch `feature/chess-tutor`, folder `chess-tutor/`
+- Repository: https://github.com/fgo1652792-ux/Chat-ZEUS
+- Working branch: \`feature/zeus-chess-platform\`
+- App directory: \`chess-tutor/\`
+- Upstream source snapshot: \`upstream/daisychess/\`
+- Design: deep-black glass UI, white typography and icons by default, with per-section theme customization.
 
-The current lesson resumes at the exact position reached in the conversation:
+## Implemented in this foundation pass
 
-`1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6`
+- Rebuilt the app shell with a dedicated home dashboard and navigation for play, online, puzzles, learning, analysis, AI, community, and settings.
+- Responsive Arabic-first layout designed for touch and iPad.
+- Local chessboard, legal move handling, local two-player mode, clocks, move list, undo, PGN copy, and local game persistence.
+- Stockfish 19 lite-single WebAssembly worker prepared as a local browser engine, with one thread and a bounded hash configuration for lower-memory devices.
+- Stockfish opponent levels and a live position-analysis screen.
+- AI provider center with OpenAI-compatible endpoints, Gemini and Anthropic adapters, model discovery, streaming chat, and contextual FEN/PGN prompts.
+- Theme presets and per-token color controls.
+- DaisyChess source mirrored under \`upstream/daisychess/\` for selective reuse of its engine, review, puzzle, opening, endgame and friend-room implementations.
 
-You play White from the fourth move.
+## Upstream foundations
 
-## Features
+- DaisyChess: https://github.com/refaustria/daisychess
+- Lichess: https://github.com/lichess-org/lila
+- Chessground: https://github.com/lichess-org/chessground
+- Stockfish: https://github.com/official-stockfish/Stockfish
+- chess.js: https://github.com/jhlywa/chess.js
 
-- Touch-to-select and touch-to-move, plus drag and drop.
-- Legal destination squares are highlighted.
-- Rules and move legality are enforced by `chess.js`.
-- A lightweight two-ply minimax opponent chooses legal Black replies.
-- Arabic beginner-friendly move feedback.
-- Undo, board rotation, SAN move list, FEN and PGN state.
-- Local game persistence on the current device.
-- MCP Apps resource and Streamable HTTP MCP endpoint for ChatGPT embedding.
-- MCP app can send the current move and position into the ChatGPT conversation for explanation.
+The imported DaisyChess revision is recorded in \`upstream/UPSTREAM_REVISION.txt\`.
 
 ## Local development
 
-```bash
+\`\`\`bash
 cd chess-tutor
 npm install
 npm run dev
-```
+\`\`\`
 
-## Build and verify
+## Build and smoke tests
 
-```bash
+\`\`\`bash
 npm run build
 npm run build:worker
 npm run test:worker
-```
+\`\`\`
 
-The GitHub Actions workflow runs all three commands, commits the deployable Worker bundle under `dist/_worker.js`, and uploads the build artifact.
+The GitHub Actions workflow runs on \`feature/zeus-chess-platform\`, builds the Vite application, bundles the Pages Worker, runs API/MCP smoke tests, and uploads the build artifact.
 
-## ChatGPT connection
+## Remaining platform work
 
-The MCP server is hosted at `https://zeus-chess-tutor.pages.dev/mcp` using Streamable HTTP. The server exposes:
-- `open_chess_tutor` — opens the interactive MCP App board.
-- `submit_chess_move` — validates a white move and calculates a legal black reply.
-
-The MCP App UI is served as `ui://zeus-chess/board-v1` with MIME type `text/html;profile=mcp-app`.
+The online multiplayer service, guest rooms and matchmaking, persistent accounts and ratings, full game review, puzzle/opening/endgame training, tournaments/community, and the complete production AI gateway are being integrated from the imported upstream foundation and new Zeus modules. The navigation for these sections is already present; a visible section is not treated as proof that its backend is complete.
