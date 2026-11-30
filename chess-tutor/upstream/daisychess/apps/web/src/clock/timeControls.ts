@@ -1,13 +1,13 @@
 import type { ClockParams } from '../live/boardApi';
 
 /** lichess speed categories (by estimated game duration). */
-export type TimeCategory = 'UltraBullet' | 'خاطف جداً' | 'خاطف' | 'سريع' | 'كلاسيكي';
+export type TimeCategory = 'UltraBullet' | 'Bullet' | 'Blitz' | 'Rapid' | 'Classical';
 export const TIME_CATEGORIES: readonly TimeCategory[] = [
   'UltraBullet',
-  'خاطف جداً',
-  'خاطف',
-  'سريع',
-  'كلاسيكي',
+  'Bullet',
+  'Blitz',
+  'Rapid',
+  'Classical',
 ];
 
 export interface TimeControl {
@@ -32,10 +32,10 @@ export interface ClockSetting {
 export function timeCategory(initialMs: number, incrementMs: number): TimeCategory {
   const est = (initialMs + 40 * incrementMs) / 1000;
   if (est < 30) return 'UltraBullet';
-  if (est < 180) return 'خاطف جداً';
-  if (est < 480) return 'خاطف';
-  if (est < 1500) return 'سريع';
-  return 'كلاسيكي';
+  if (est < 180) return 'Bullet';
+  if (est < 480) return 'Blitz';
+  if (est < 1500) return 'Rapid';
+  return 'Classical';
 }
 
 /** "5+3", "0.5+0", "0.25+0" for a time control in minutes + seconds. */
@@ -166,3 +166,7 @@ export function presetOf(
     return p.initialMs === s.initialMs && p.incrementMs === s.incrementMs;
   });
 }
+
+export const TIME_CATEGORY_LABEL: Record<TimeCategory, string> = {
+  UltraBullet: 'خاطف جداً', Bullet: 'خاطف', Blitz: 'خاطف', Rapid: 'سريع', Classical: 'كلاسيكي',
+};
