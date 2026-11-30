@@ -1,4 +1,4 @@
-import { currentFen, turn, useGameStore } from '../store/gameStore';
+import { turn, useGameStore } from '../store/gameStore';
 import { useOnlineStore, type RoomSnapshot } from './onlineStore';
 
 let socket:WebSocket|null=null;
@@ -67,4 +67,3 @@ export function disconnectRoom(){
  if(socket){try{socket.close(1000,'Leaving room');}catch{}socket=null;}
  useOnlineStore.getState().clear();
 }
-export function currentRoomFen(){return currentFen(useGameStore.getState());}
