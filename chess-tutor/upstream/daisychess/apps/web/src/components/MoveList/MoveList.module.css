@@ -1,0 +1,154 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.players {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.result {
+  font-family: var(--font-mono);
+}
+
+.list {
+  flex: 1;
+  min-height: 8rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.25rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 1fr;
+  align-items: center;
+}
+
+.num {
+  color: var(--text-muted);
+  padding-left: 0.3rem;
+}
+
+.move {
+  text-align: left;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+
+.move:hover {
+  background: var(--surface-2);
+}
+
+.move:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.current,
+.current:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-weight: 700;
+}
+
+.empty {
+  padding: 0.2rem 0.4rem;
+  opacity: 0.5;
+}
+
+.hint {
+  margin: 0.3rem;
+  color: var(--text-muted);
+}
+
+.end {
+  text-align: center;
+  font-weight: 600;
+  padding: 0.3rem;
+  font-family: var(--font-mono);
+}
+
+@media (min-width: 900px) {
+  .list {
+    max-height: none;
+  }
+}
+
+.badge {
+  margin-left: 0.15rem;
+  font-size: 0.75em;
+  font-weight: 700;
+}
+
+/* Tablebase verdict next to the class glyph (ADR-025 §4). */
+.tb {
+  margin-left: 0.2rem;
+  padding: 0 0.2rem;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.6em;
+  font-weight: 700;
+  line-height: 1.3;
+  vertical-align: 0.1em;
+  color: var(--text-muted);
+}
+
+.tb[data-tb='thrown'] {
+  color: var(--danger);
+}
+
+.tb[data-tb='only'] {
+  color: var(--success);
+}
+
+.current .tb {
+  color: inherit;
+}
+
+.opening {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.opening:empty {
+  display: none;
+}
+
+.eco {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  background: var(--surface);
+}
+
+.openingName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

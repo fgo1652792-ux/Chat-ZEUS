@@ -1,0 +1,446 @@
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.header:focus-visible,
+.line:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.name {
+  flex: none;
+  font-weight: 600;
+}
+
+.meta {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.caret {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  padding: 0 0.75rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.setting {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.setting select {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.1rem 0.25rem;
+}
+
+.setting select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lineItem + .lineItem {
+  border-top: 1px solid var(--border);
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.3rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.line:hover {
+  background: var(--surface-2);
+}
+
+.chip {
+  flex: none;
+  min-width: 3.6em;
+  padding: 0 0.35em;
+  border-radius: 4px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+
+.neutral {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.positive {
+  background: var(--eval-white);
+  color: var(--eval-black);
+}
+
+.negative {
+  background: var(--eval-black);
+  color: var(--eval-white);
+}
+
+.depth {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One line per PV with ellipsis: stable row height keeps the move list below from jumping. */
+.pv {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.empty {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.badge {
+  flex: none;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+/* --- engine picker ---------------------------------------------------------------------------- */
+
+.pickerWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.pickerButton {
+  min-height: 28px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.pickerButton:hover,
+.pickerButton[aria-expanded='true'] {
+  background: var(--surface-2);
+}
+
+.pickerButton:focus-visible,
+.linkButton:focus-visible,
+.engineTab:focus-visible,
+.compareChip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.picker {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: min(22rem, 90vw);
+  padding: 0.5rem 0.65rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.option input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.optionName {
+  cursor: pointer;
+}
+
+.optionOff {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.optionOff .optionName {
+  cursor: not-allowed;
+}
+
+.optionReason {
+  grid-column: 2;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.linkButton {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--danger);
+}
+
+/* One-time notice of the browser engine's out-of-memory recovery (ADR-015). */
+.notice {
+  margin: 0 0.75rem 0.45rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* --- multi-engine: compare strip + tabs ------------------------------------------------------- */
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.35rem;
+  padding: 0 0.75rem 0.45rem;
+}
+
+.compareChip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.4rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.compareActive {
+  border-color: var(--accent);
+}
+
+.compareName {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-basis: 100%;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.compareBadge,
+.tabBadge {
+  font-weight: 400;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.compareMove {
+  min-width: 2.5em;
+  font-family: var(--font-mono);
+}
+
+.compareWait {
+  color: var(--text-muted);
+}
+
+.engineTabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.35rem 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.engineTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 28px;
+  padding: 0 0.6rem;
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.engineTab:hover {
+  color: var(--text);
+}
+
+.engineTabOn {
+  border-color: var(--border);
+  border-bottom-color: var(--surface);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.dot[data-status='analysing'],
+.dot[data-status='ready'] {
+  background: var(--success);
+}
+
+.dot[data-status='loading'] {
+  background: var(--accent);
+}
+
+.dot[data-status='error'] {
+  background: var(--danger);
+}
+
+.dot[data-status='analysing'] {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot[data-status='analysing'] {
+    animation: none;
+  }
+}
+
+/* --- per-engine settings (ADR-010) ------------------------------------------------------------ */
+
+.settingsFor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.settingsForName {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.applyAll {
+  align-self: center;
+}
+
+.authHint {
+  margin: 0;
+  padding: 0 0.75rem 0.6rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* --- full-build download confirmation -------------------------------------------------------- */
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: 0.78rem;
+}
+
+.confirm p {
+  margin: 0;
+}
+
+.confirmActions {
+  display: flex;
+  gap: 0.9rem;
+}

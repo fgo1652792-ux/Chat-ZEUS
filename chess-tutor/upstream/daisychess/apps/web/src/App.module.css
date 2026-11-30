@@ -1,0 +1,347 @@
+.app {
+  --gap: 16px;
+  --header-h: 52px;
+  --board-size: 100%;
+  --eval-w: 30px;
+  --eval-gap: 6px;
+  --player-bar-h: 2.25rem;
+  --bar-gap: 4px;
+  --pad-y: var(--gap);
+  --vh-full: 100vh;
+  /*
+   * Safe-area insets (notch, home indicator, Android edge-to-edge; M26-4). env() is 0 in a normal
+   * browser tab; the --safe-area-inset-* variables come from Capacitor's SystemBars (Android
+   * WebView < 140, where env() is unreliable) and are unset elsewhere.
+   */
+  --safe-t: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --safe-r: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  --safe-b: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  --safe-l: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* iOS Safari: 100vh includes the collapsible browser chrome; dvh is the visible height. */
+@supports (height: 100dvh) {
+  .app {
+    --vh-full: 100dvh;
+  }
+}
+
+.header {
+  /* The header background extends under the status bar / notch. */
+  height: calc(var(--header-h) + var(--safe-t));
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--safe-t) var(--gap) 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.logo {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'board'
+    'side';
+  gap: var(--gap);
+  padding: var(--gap);
+  align-content: start;
+}
+
+.boardCol {
+  grid-area: board;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bar-gap);
+}
+
+.boardRow {
+  min-width: 0;
+  display: flex;
+  gap: var(--eval-gap);
+}
+
+/* Takes the remaining width beside the eval bar; the board (sized by --board-size) stays square. */
+.boardWrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.side {
+  grid-area: side;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.status {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.statusAlert {
+  color: var(--accent-contrast);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/*
+ * One line of tabs: compact labels that never wrap; when the panel is too narrow for all nine
+ * (phones, the 340px panel), the row scrolls horizontally with a hidden scrollbar (the active tab
+ * is scrolled into view, the arrow keys move along the row).
+ */
+.tabs {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  /* Inset shadow instead of a border: the tabs' underline paints over it inside the scroller. */
+  box-shadow: inset 0 -1px 0 var(--border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab,
+.tabActive {
+  /* Fill a wide row evenly; never shrink below the label (the row scrolls instead). */
+  flex: 1 0 auto;
+  white-space: nowrap;
+  /* Eleven tabs fit the 520px desktop panel without scrolling (opening-review e2e). */
+  padding: 0.4rem 0.12rem;
+  font-size: 0.78rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  line-height: inherit;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab:focus-visible,
+.tabActive:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.tabActive {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/*
+ * Desktop: the board column on the left, the side panel (tabs) on the right. The board is as
+ * large as the viewport height allows after the header and the two slim player bars, and as the
+ * width allows after the minimum panel width (--side-w) and the eval bar; no page scroll.
+ * The panel takes whatever width remains (340px up to 520px).
+ */
+@media (min-width: 900px) {
+  .app {
+    height: 100vh;
+    height: var(--vh-full);
+    min-height: 0;
+    --header-h: 44px;
+    --pad-y: 6px;
+    --side-w: 340px;
+    --board-size: min(
+      calc(
+        var(--vh-full) - var(--header-h) - var(--safe-t) - var(--safe-b) - 2 * var(--pad-y) - 2 *
+          var(--player-bar-h) - 2 * var(--bar-gap)
+      ),
+      calc(
+        100vw - var(--safe-l) - var(--safe-r) - 3 * var(--gap) - var(--side-w) - var(--eval-w) -
+          var(--eval-gap)
+      )
+    );
+  }
+
+  .main {
+    flex: 1;
+    min-height: 0;
+    padding: var(--pad-y) var(--gap);
+    grid-template-columns: calc(var(--board-size) + var(--eval-w) + var(--eval-gap)) minmax(
+        var(--side-w),
+        520px
+      );
+    grid-template-areas: 'board side';
+    justify-content: center;
+    align-items: start;
+  }
+
+  .side {
+    height: calc(
+      var(--vh-full) - var(--header-h) - var(--safe-t) - var(--safe-b) - 2 * var(--pad-y)
+    );
+    min-height: 0;
+  }
+
+  .content {
+    flex: 1;
+    overflow: auto;
+  }
+}
+
+/*
+ * Phone portrait (M29-6; usePhoneLayout, '(max-width: 600px) and (orientation: portrait)'): the
+ * board and the action bar stay put, the tab panel is the only scrolling region, the tab bar sits
+ * at the bottom above the home indicator. The board is as wide as the screen allows, and shrinks
+ * on short screens so that the action bar and at least --panel-min of the panel stay visible.
+ * Keyed to the data attribute (set from the same media query) so the CSS and the rendered
+ * chrome always agree.
+ */
+.app[data-layout='phone'] {
+  --gap: 8px;
+  --header-h: 48px;
+  --eval-w: 22px;
+  --eval-gap: 5px;
+  --action-h: 52px;
+  --tabbar-h: 56px;
+  --panel-min: 120px;
+  --pad-top: 6px;
+  --notice-offset: var(--tabbar-h);
+  --board-size: max(
+    160px,
+    min(
+      calc(
+        100vw - var(--safe-l) - var(--safe-r) - 2 * var(--gap) - var(--eval-w) - var(--eval-gap)
+      ),
+      calc(
+        var(--vh-full) - var(--header-h) - var(--safe-t) - var(--safe-b) - var(--tabbar-h) -
+          var(--action-h) - var(--panel-min) - 2 * var(--player-bar-h) - 2 * var(--bar-gap) -
+          var(--pad-top)
+      )
+    )
+  );
+  height: 100vh;
+  height: var(--vh-full);
+  min-height: 0;
+  overflow: hidden;
+  /* The tab bar pads itself for the home indicator. */
+  padding-bottom: 0;
+}
+
+.app[data-layout='phone'] .title {
+  font-size: 1.05rem;
+}
+
+.app[data-layout='phone'] .headerActions {
+  gap: 0.4rem;
+}
+
+/* A long lichess name must not push the header wider than the screen. */
+.app[data-layout='phone'] .headerActions > :global([data-testid='account-chip']) {
+  max-width: 8.5rem;
+}
+
+.app[data-layout='phone'] .main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: var(--pad-top) var(--gap) 0;
+}
+
+.app[data-layout='phone'] .boardCol {
+  flex: none;
+  align-self: center;
+  width: calc(var(--board-size) + var(--eval-w) + var(--eval-gap));
+  max-width: 100%;
+}
+
+.app[data-layout='phone'] .side {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 0.6rem;
+  padding: 2px 0 0.75rem;
+}
+
+.app[data-layout='phone'] .status {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.9rem;
+}
+
+/* Panel buttons that the phone action bar duplicates (data-phone-bar) exist once only. */
+.app[data-layout='phone'] :global([data-phone-bar]) {
+  display: none !important;
+}
+
+.actionPlaceholder {
+  flex: none;
+  height: var(--action-h, 52px);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.loading {
+  margin: 0;
+  padding: 0.75rem;
+  color: var(--text-muted);
+}
