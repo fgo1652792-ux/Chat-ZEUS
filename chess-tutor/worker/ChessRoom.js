@@ -83,6 +83,8 @@ export class ChessRoom extends DurableObject {
       const side=turnColor(room.fen);
       clocks[side+"Ms"]=Math.max(0,clocks[side+"Ms"]-elapsed);
     }
+    const game = new Chess();
+    try { if (room.pgn) game.loadPgn(room.pgn); else game.load(room.fen); } catch {}
     return {
       roomId:room.id,status:room.status,fen:room.fen,pgn:room.pgn,
       players:{
@@ -91,7 +93,7 @@ export class ChessRoom extends DurableObject {
       },
       clocks,baseMs:room.baseMs,incrementMs:room.incrementMs,
       result:room.result,drawOffer:room.drawOffer,chat:room.chat,lastMove:room.lastMove,
-      turn:turnColor(room.fen),moves:room.pgn?new Chess().loadPgn(room.pgn):0
+      turn:turnColor(room.fen),moves:game.history().length
     };
   }
 
