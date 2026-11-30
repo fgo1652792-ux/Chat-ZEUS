@@ -56,6 +56,15 @@ assert.equal(startData.matches.length, 1, "two players should be paired into one
 const tournamentDetail = await fetch(base + "/api/tournaments/" + tournamentData.tournament.id);
 assert.equal(tournamentDetail.status, 200);
 assert.equal((await tournamentDetail.json()).matches.length, 1);
+const clubResponse = await fetch(base + "/api/clubs", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + profileData.token }, body: JSON.stringify({ name: "Smoke Club", description: "Test club" }) });
+assert.equal(clubResponse.status, 201, "profile should create a club");
+const clubData = await clubResponse.json();
+const joinClub = await fetch(base + "/api/clubs/" + clubData.club.id + "/join", { method: "POST", headers: { authorization: "Bearer " + secondProfile.token } });
+assert.equal(joinClub.status, 200, "second profile should join public club");
+const friendRequest = await fetch(base + "/api/friends", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + profileData.token }, body: JSON.stringify({ username: secondProfile.profile.username }) });
+assert.equal(friendRequest.status, 201, "player should be able to send a friend request");
+const friendAccept = await fetch(base + "/api/friends/" + profileData.profile.id + "/accept", { method: "POST", headers: { authorization: "Bearer " + secondProfile.token } });
+assert.equal(friendAccept.status, 200, "recipient should accept friend request");
 const leaderboardResponse = await fetch(base + "/api/leaderboard");
 assert.equal(leaderboardResponse.status, 200);
 assert.ok((await leaderboardResponse.json()).players.some(player => player.id === profileData.profile.id));
@@ -75,4 +84,4 @@ assert.equal(snapshot.roomId, room.roomId);
 assert.equal(snapshot.fen, initialFen);
 assert.equal(snapshot.status, "waiting");
 
-console.log("Worker health, legal-move API, MCP tools/resource, D1 profiles, tournament pairing, and Durable Object room creation: PASS");
+console.log("Worker health, legal-move API, MCP tools/resource, D1 profiles, friends, clubs, tournament pairing, and Durable Object room creation: PASS");
