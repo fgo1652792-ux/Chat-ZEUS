@@ -68,8 +68,7 @@ function ReviewEngineField() {
         </select>
       </label>
       <p id={`${id}-help`} className={styles.help}>
-        Game review on the engine server is much faster than in the browser (needs the access
-        token). If the server is unavailable the review runs in the browser.
+        مراجعة المباريات على خادم المحرك أسرع بكثير من المتصفح وتتطلب رمز وصول. إذا لم يتوفر الخادم، ستعمل المراجعة محلياً في المتصفح.
       </p>
     </div>
   );
@@ -83,7 +82,7 @@ function ServerTokenField() {
   const token = useSettingsStore((s) => s.serverToken);
   const setServerToken = useSettingsStore((s) => s.setServerToken);
   const [draft, setDraft] = useState(token);
-  const [shown, setإظهارn] = useState(false);
+  const [shown, setShown] = useState(false);
   const [saved, setSaved] = useState(false);
   const [linkCopied, setLinkCopied] = useState<'copied' | 'shared' | 'failed' | null>(null);
   const id = useId();
@@ -169,10 +168,10 @@ function ServerTokenField() {
       {linkCopied !== null && (
         <p className={styles.help} role="status" data-testid="setup-link-warning">
           {linkCopied === 'copied'
-            ? 'Link copied. '
+            ? 'تم نسخ الرابط. '
             : linkCopied === 'shared'
-              ? 'Link shared. '
-              : 'Could not copy the link. '}
+              ? 'تمت مشاركة الرابط. '
+              : 'تعذّر نسخ الرابط. '}
           {SETUP_LINK_WARNING}
         </p>
       )}
@@ -303,11 +302,11 @@ export function SettingsPanel() {
           checked={s.reviewTour}
           onChange={(e) => s.set({ reviewTour: e.target.checked })}
         />
-        Guided tour after a review
+        جولة إرشادية بعد المراجعة
       </label>
 
       <label className={styles.field}>
-        Premoves
+        النقلات المسبقة
         <select
           value={s.premoves}
           onChange={(e) => s.set({ premoves: e.target.value as PremoveMode })}
@@ -321,12 +320,11 @@ export function SettingsPanel() {
         </select>
       </label>
       <p id="premoves-note" className={styles.help}>
-        Moves entered on the opponent’s turn in live lichess games. Queue: several premoves, played
-        one per turn while each is legal; Esc or a right-click clears them.
+        نقلات تُدخلها أثناء دور الخصم في مباريات Lichess المباشرة. تتيح القائمة إدخال عدة نقلات مسبقة، وتُنفّذ نقلة واحدة في كل دور إذا كانت قانونية. اضغط Esc أو زر الفأرة الأيمن لمسحها.
       </p>
 
       <button type="button" className={styles.reset} onClick={() => s.reset()}>
-        Reset to defaults
+        استعادة الإعدادات الافتراضية
       </button>
 
       <ServerTokenField />
