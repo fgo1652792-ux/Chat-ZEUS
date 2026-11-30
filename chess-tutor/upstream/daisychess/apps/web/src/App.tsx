@@ -49,6 +49,7 @@ import {
 import styles from './App.module.css';
 
 const AIChatPanel = lazy(() => import('./components/AI/AIChatPanel').then((m) => ({ default: m.AIChatPanel })));
+const ProfilePanel = lazy(() => import('./components/Profile/ProfilePanel').then((m) => ({ default: m.ProfilePanel })));
 const CommunityPanel = lazy(() => import('./components/Community/CommunityPanel').then((m) => ({ default: m.CommunityPanel })));
 const PlayPanel = lazy(() =>
   import('./components/Play/PlayPanel').then((m) => ({ default: m.PlayPanel })),
