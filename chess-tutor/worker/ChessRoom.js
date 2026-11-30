@@ -61,18 +61,25 @@ export class ChessRoom extends DurableObject {
   }
 
   assignSeat(name,token,desiredColor,userId){
+    let tournamentSeat=null;
     if(this.room.expectedPlayers){
-      if(userId===this.room.expectedPlayers.whiteId)desiredColor="white";
-      else if(userId===this.room.expectedPlayers.blackId)desiredColor="black";
-      else if(!this.room.players.white&&!this.room.players.black)return {role:"spectator",color:null,token:""};
-      else if(!userId)return {role:"spectator",color:null,token:""};
+      if(userId===this.room.expectedPlayers.whiteId)tournamentSeat="white";
+      else if(userId===this.room.expectedPlayers.blackId)tournamentSeat="black";
+      else return {role:"spectator",color:null,token:""};
     }
     for(const color of ["white","black"]){
       const player=this.room.players[color];
       if(player&&token&&player.token===token){
+        if(tournamentSeat&&color!==tournamentSeat)return {role:"spectator",color:null,token:""};
         player.name=name||player.name;player.userId=userId||player.userId||null;player.connected=true;
         return {role:"player",color,token};
       }
+    }
+    if(tournamentSeat){
+      if(this.room.players[tournamentSeat])return {role:"spectator",color:null,token:""};
+      const newToken=crypto.randomUUID();
+      this.room.players[tournamentSeat]={name,token:newToken,userId,connected:true,joinedAt:Date.now()};
+      return {role:"player",color:tournamentSeat,token:newToken};
     }
     const order=desiredColor==="white"?["white","black"]:desiredColor==="black"?["black","white"]:["white","black"];
     for(const color of order){
