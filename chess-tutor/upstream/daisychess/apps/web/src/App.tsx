@@ -97,6 +97,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'explorer', label: 'المستكشف' },
   { id: 'ai', label: 'مدرب AI' },
   { id: 'community', label: 'المجتمع' },
+  { id: 'profile', label: 'ملفي الشخصي' },
   { id: 'settings', label: 'الإعدادات' },
 ];
 
@@ -325,12 +326,13 @@ export function App() {
               {tab === "puzzles" && <PuzzlesPanel />}
               {tab === "endgames" && <EndgamesPanel />}
               {tab === "live" && <LivePanel />}
-              {tab === "friend" && <FriendPanel />}
+              {tab === "friend" && <OnlinePanel />}
               {tab === "review" && <ReviewPanel />}
               {tab === "explorer" && <ExplorerPanel />}
               {tab === "settings" && <SettingsPanel />}
               {tab === "ai" && <AIChatPanel />}
               {tab === "community" && <CommunityPanel />}
+              {tab === "profile" && <ProfilePanel />}
             </Suspense>
           </div>
         </section>
