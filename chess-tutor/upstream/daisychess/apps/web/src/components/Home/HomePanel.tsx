@@ -11,6 +11,8 @@ const CARDS: {id:TabId;title:string;description:string;icon:string;featured?:boo
   {id:'openings',title:'الافتتاحيات',description:'تدرّب على الخطط والنقلات الافتتاحية.',icon:'⌘'},
   {id:'endgames',title:'النهايات',description:'أتقن النهايات والدراسات العملية.',icon:'♔'},
   {id:'ai',title:'مدرب الذكاء الاصطناعي',description:'ناقش وضعية الرقعة مع النموذج الذي تختاره.',icon:'✧'},
+  {id:'community',title:'المجتمع والبطولات',description:'تصنيفات وأندية وطلبات صداقة.',icon:'♙'},
+  {id:'profile',title:'ملف اللاعب',description:'تصنيفك ونتائجك ومبارياتك المحفوظة.',icon:'◉'},
 ];
 const STATS = [{value:'19',label:'Stockfish'},{value:'∞',label:'أوضاع تدريب'},{value:'100%',label:'مفتوح المصدر'}];
 
