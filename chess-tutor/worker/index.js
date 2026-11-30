@@ -212,8 +212,9 @@ export default {
         const body = await request.json();
         const target = new URL(String(body.url || ""));
         const host = target.hostname.toLowerCase();
-        const privateIp = /^(10\\.|127\\.|169\\.254\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/.test(host);
-        if (target.protocol !== "https:" || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || privateIp) return json({ error: "عنوان المزود يجب أن يكون HTTPS عاماً." }, 400);
+        const octets = host.split(".").map(Number);
+        const privateIp = octets.length === 4 && (octets[0] === 10 || octets[0] === 127 || (octets[0] === 169 && octets[1] === 254) || (octets[0] === 192 && octets[1] === 168) || (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31));
+        if (target.protocol !== "https:" || host === "localhost" || host === "[::1]" || host === "0.0.0.0" || host.endsWith(".local") || host.endsWith(".internal") || privateIp) return json({ error: "عنوان المزود يجب أن يكون HTTPS عاماً." }, 400);
         if (!(target.pathname.endsWith("/models") || target.pathname.endsWith("/chat/completions"))) return json({ error: "المسار غير مسموح عبر الوكيل." }, 400);
         const method = body.method === "GET" ? "GET" : "POST";
         const headers = new Headers({ accept: "application/json, text/event-stream" });
