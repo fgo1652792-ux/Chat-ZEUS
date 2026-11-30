@@ -208,7 +208,7 @@ export class ChessRoom extends DurableObject {
     if(data.type==="resign"){
       if(this.room.status==="playing"){
         this.room.status="finished";this.room.result={winner:other(color),reason:"resignation"};
-        this.room.clocks.lastTickAt=null;await this.ctx.storage.deleteAlarm();await this.save();
+        this.room.clocks.lastTickAt=null;await this.ctx.storage.deleteAlarm();await this.persistResult();await this.save();
         this.broadcast({type:"state",state:this.snapshot()});
       }return;
     }
