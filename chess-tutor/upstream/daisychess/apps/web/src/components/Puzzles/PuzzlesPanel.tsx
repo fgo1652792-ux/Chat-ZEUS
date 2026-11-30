@@ -1,4 +1,4 @@
-import { formatPuzzleRating, type الصعوبة, type SolverState } from '@daisychess/puzzles';
+import { formatPuzzleRating, type Difficulty, type SolverState } from '@daisychess/puzzles';
 import { useId, useState, type FormEvent } from 'react';
 import { lockText, useHumanGameLockReason } from '../../live/lock';
 import { usePuzzleStore, type PuzzleState } from '../../puzzles/puzzleStore';
@@ -8,7 +8,7 @@ import { Filters } from './Filters';
 import { usePuzzleActions } from './usePuzzleActions';
 import styles from './PuzzlesPanel.module.css';
 
-const DIFFICULTIES: { id: الصعوبة; label: string }[] = [
+const DIFFICULTIES: { id: Difficulty; label: string }[] = [
   { id: 'easier', label: 'أسهل' },
   { id: 'normal', label: 'عادي' },
   { id: 'harder', label: 'أصعب' },
@@ -99,7 +99,7 @@ function SolverPanel() {
           id={difficultyId}
           className={styles.select}
           value={difficulty}
-          onChange={(e) => store().setالصعوبة(e.target.value as الصعوبة)}
+          onChange={(e) => store().setDifficulty(e.target.value as Difficulty)}
         >
           {DIFFICULTIES.map((d) => (
             <option key={d.id} value={d.id}>
