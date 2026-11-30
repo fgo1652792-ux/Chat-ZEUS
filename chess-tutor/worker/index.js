@@ -172,7 +172,9 @@ function handleRpc(message) {
   if (method === "resources/list") return rpcResult(id, { resources: [{ uri: RESOURCE_URI, name: "Chess tutor board", mimeType: "text/html;profile=mcp-app", description: "Interactive Arabic chessboard." }] });
   if (method === "resources/read") {
     if (params.uri !== RESOURCE_URI) return rpcError(id, -32002, "Resource not found");
-    return rpcResult(id, { contents: [{ uri: RESOURCE_URI, mimeType: "text/html;profile=mcp-app", text: APP_HTML }] });
+    const origin = new URL(request.url).origin;
+    const appHtml = APP_HTML.replace("<head>", `<head><base href="${origin}/">`);
+    return rpcResult(id, { contents: [{ uri: RESOURCE_URI, mimeType: "text/html;profile=mcp-app", text: appHtml }] });
   }
   if (method === "tools/call") {
     try {
