@@ -30,7 +30,7 @@ cd ../..
 rm -rf dist && mkdir dist
 cp -a upstream/daisychess/apps/web/dist/. dist/
 npm run build:worker
-npx wrangler d1 migrations apply zeus-chess-platform --local --yes
+npx wrangler d1 migrations apply zeus-chess-platform --local
 npx wrangler deploy --dry-run --config wrangler.jsonc
 \`\`\`
 
