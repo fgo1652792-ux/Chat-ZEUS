@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { ChessRoom } from "./ChessRoom.js";
 import { Matchmaker } from "./Matchmaker.js";
+import { handleSocialApi, profileFromToken } from "./profileApi.js";
 export { ChessRoom, Matchmaker };
 
 const APP_HTML = __APP_HTML__;
@@ -206,13 +207,27 @@ export default {
       return new Response(APP_HTML, { headers: { ...cors, "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
     }
     if (url.pathname === "/health") return json({ ok: true, service: "zeus-chess-platform", mcp: "/mcp" });
+    if (url.pathname.startsWith("/api/profile") || url.pathname.startsWith("/api/leaderboard") || url.pathname.startsWith("/api/tournaments") || url.pathname.startsWith("/api/clubs") || url.pathname.startsWith("/api/friends")) {
+      try { return await handleSocialApi(request, env, url); }
+      catch (error) { return json({ error: error?.message || "تعذّر تنفيذ الطلب." }, 500); }
+    }
     if (url.pathname === "/api/matchmaking/ws") {
       if (!env?.MATCHMAKER || !env?.CHESS_ROOM) return json({ error: "خدمة المطابقة غير مهيأة." }, 503);
       const baseSeconds = Math.max(0, Math.min(7200, Number(url.searchParams.get("baseSeconds") || 600)));
       const incrementSeconds = Math.max(0, Math.min(60, Number(url.searchParams.get("incrementSeconds") || 0)));
+      const authToken = url.searchParams.get("auth") || "";
+      const profile = authToken ? await profileFromToken(env, authToken) : null;
+      if (authToken && !profile) return json({ error: "رمز الملف الشخصي غير صالح." }, 401);
       const queueId = baseSeconds + "-" + incrementSeconds;
       const stub = env.MATCHMAKER.get(env.MATCHMAKER.idFromName(queueId));
-      return stub.fetch(request);
+      const matchUrl = new URL("https://matchmaker/queue" + url.search);
+      matchUrl.searchParams.delete("auth");
+      if (profile) {
+        matchUrl.searchParams.set("userId", profile.id);
+        matchUrl.searchParams.set("rating", String(profile.rating));
+        matchUrl.searchParams.set("name", profile.display_name);
+      }
+      return stub.fetch(new Request(matchUrl, request));
     }
     if (url.pathname === "/api/rooms" && request.method === "POST") {
       if (!env?.CHESS_ROOM) return json({ error: "خدمة الغرف غير مهيأة." }, 503);
@@ -235,7 +250,21 @@ export default {
       const roomId = roomParts[2].toUpperCase();
       if (!/^[A-Z0-9]{6,12}$/.test(roomId)) return json({ error: "رمز الغرفة غير صالح." }, 400);
       const stub = env.CHESS_ROOM.get(env.CHESS_ROOM.idFromName(roomId));
-      if (roomParts[3] === "ws") return stub.fetch(new Request("https://room/ws" + url.search, request));
+      if (roomParts[3] === "ws") {
+        const authToken = url.searchParams.get("auth") || "";
+        const profile = authToken ? await profileFromToken(env, authToken) : null;
+        if (authToken && !profile) return json({ error: "رمز الملف الشخصي غير صالح." }, 401);
+        const roomUrl = new URL("https://room/ws");
+        for (const key of ["name", "token", "color"]) {
+          const value = url.searchParams.get(key);
+          if (value) roomUrl.searchParams.set(key, value);
+        }
+        if (profile) {
+          roomUrl.searchParams.set("userId", profile.id);
+          roomUrl.searchParams.set("name", profile.display_name);
+        }
+        return stub.fetch(new Request(roomUrl, request));
+      }
       if (request.method === "GET") return stub.fetch(new Request("https://room/state", request));
       return json({ error: "طريقة غير مدعومة." }, 405);
     }
