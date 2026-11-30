@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import worker from "../dist/_worker.js";
+import worker from "../worker/build/index.js";
 
 const initialFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const valid = await worker.fetch(new Request("https://local.test/api/coach", {
@@ -30,7 +30,7 @@ const initialized = await worker.fetch(new Request("https://local.test/mcp", {
   body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } })
 }));
 const initData = await initialized.json();
-assert.equal(initData.result.serverInfo.name, "zeus-chess-tutor");
+assert.equal(initData.result.serverInfo.name, "zeus-chess-platform");
 
 const listed = await worker.fetch(new Request("https://local.test/mcp", {
   method: "POST",
@@ -47,5 +47,7 @@ const resource = await worker.fetch(new Request("https://local.test/mcp", {
   body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "resources/read", params: { uri: "ui://zeus-chess/board-v1" } })
 }));
 const resourceData = await resource.json();
-assert.match(resourceData.result.contents[0].text, /مدرّب الشطرنج/);
-console.log("Chess API, legal-move validation, black reply, MCP tools, and MCP App resource: PASS");
+assert.match(resourceData.result.contents[0].text, /ZEUS CHESS/);
+const roomApi = await worker.fetch(new Request("https://local.test/api/rooms", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ baseSeconds: 300 }) }));
+assert.equal(roomApi.status, 503, "room API should require its Durable Object binding in the unit smoke test");
+console.log("Chess API, MCP tools, MCP App resource, and room routing: PASS");
