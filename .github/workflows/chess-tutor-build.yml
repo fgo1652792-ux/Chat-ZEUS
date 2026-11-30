@@ -47,7 +47,7 @@ jobs:
           cp -a upstream/daisychess/apps/web/dist/. dist/
       - run: npm run build:worker
       - name: Apply local D1 migrations
-        run: npx wrangler d1 migrations apply zeus-chess-platform --local --yes
+        run: npx wrangler d1 migrations apply zeus-chess-platform --local
       - name: Test Worker and Durable Object rooms locally
         run: |
           npx wrangler dev --local --port 8787 --ip 127.0.0.1 --log-level warn > /tmp/zeus-wrangler.log 2>&1 &
@@ -65,7 +65,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dist/
+          git add -f dist/ worker/build/index.js
           git diff --cached --quiet || (git commit -m "Build chess tutor site and MCP worker" && git push)
       - uses: actions/upload-artifact@v4
         with:
