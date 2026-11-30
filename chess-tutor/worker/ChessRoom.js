@@ -24,6 +24,7 @@ export class ChessRoom extends DurableObject {
         const game=new Chess();
         this.room={
           id:String(body.roomId||crypto.randomUUID().slice(0,8).toUpperCase()),
+          tournamentId:body.tournamentId||null,roundNo:body.roundNo||null,expectedPlayers:body.expectedPlayers||null,
           createdAt:Date.now(),startedAt:null,initialFen:game.fen(),status:"waiting",fen:game.fen(),pgn:"",
           players:{white:null,black:null},baseMs,incrementMs,
           clocks:{whiteMs:baseMs,blackMs:baseMs,lastTickAt:null},
@@ -47,6 +48,7 @@ export class ChessRoom extends DurableObject {
       if(this.room.status==="waiting"&&this.room.players.white&&this.room.players.black){
         this.room.status="playing";
         this.room.startedAt=Date.now();
+        if(this.room.tournamentId&&this.env?.DB)await this.env.DB.prepare("UPDATE tournament_matches SET status='playing' WHERE room_id=?").bind(this.room.id).run();
         this.room.clocks.lastTickAt=Date.now();
         if(this.room.baseMs>0)await this.ctx.storage.setAlarm(Date.now()+this.room.clocks.whiteMs);
       }
@@ -59,6 +61,12 @@ export class ChessRoom extends DurableObject {
   }
 
   assignSeat(name,token,desiredColor,userId){
+    if(this.room.expectedPlayers){
+      if(userId===this.room.expectedPlayers.whiteId)desiredColor="white";
+      else if(userId===this.room.expectedPlayers.blackId)desiredColor="black";
+      else if(!this.room.players.white&&!this.room.players.black)return {role:"spectator",color:null,token:""};
+      else if(!userId)return {role:"spectator",color:null,token:""};
+    }
     for(const color of ["white","black"]){
       const player=this.room.players[color];
       if(player&&token&&player.token===token){
@@ -88,7 +96,7 @@ export class ChessRoom extends DurableObject {
     const game = new Chess();
     try { if (room.pgn) game.loadPgn(room.pgn); else game.load(room.fen); } catch {}
     return {
-      roomId:room.id,status:room.status,fen:room.fen,pgn:room.pgn,
+      roomId:room.id,status:room.status,fen:room.fen,pgn:room.pgn,tournamentId:room.tournamentId||null,roundNo:room.roundNo||null,
       players:{
         white:room.players.white?{id:room.players.white.userId||null,name:room.players.white.name,connected:room.players.white.connected}:null,
         black:room.players.black?{id:room.players.black.userId||null,name:room.players.black.name,connected:room.players.black.connected}:null
@@ -125,6 +133,14 @@ export class ChessRoom extends DurableObject {
       const whiteWin=result==="white"?1:0,blackWin=result==="black"?1:0,draw=result==="draw"?1:0;
       if(whiteId)statements.push(db.prepare("UPDATE profiles SET rating=MAX(100,rating+?),games_played=games_played+1,wins=wins+?,draws=draws+?,losses=losses+?,updated_at=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM games WHERE room_id=?)").bind(rated?whiteDelta:0,whiteWin,draw,blackWin,now,whiteId,this.room.id));
       if(blackId)statements.push(db.prepare("UPDATE profiles SET rating=MAX(100,rating+?),games_played=games_played+1,wins=wins+?,draws=draws+?,losses=losses+?,updated_at=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM games WHERE room_id=?)").bind(rated?blackDelta:0,blackWin,draw,whiteWin,now,blackId,this.room.id));
+      if(this.room.tournamentId){
+        const tournamentResult=result;
+        statements.push(db.prepare("UPDATE tournament_matches SET result=?,status='finished',finished_at=? WHERE room_id=?").bind(tournamentResult,now,this.room.id));
+        const whiteScore=result==="white"?1:result==="draw"?0.5:0;
+        const blackScore=result==="black"?1:result==="draw"?0.5:0;
+        if(whiteId)statements.push(db.prepare("UPDATE tournament_players SET score=score+? WHERE tournament_id=? AND user_id=?").bind(whiteScore,this.room.tournamentId,whiteId));
+        if(blackId)statements.push(db.prepare("UPDATE tournament_players SET score=score+? WHERE tournament_id=? AND user_id=?").bind(blackScore,this.room.tournamentId,blackId));
+      }
       const gameId=crypto.randomUUID();
       statements.push(db.prepare("INSERT OR IGNORE INTO games (id,room_id,white_user_id,black_user_id,white_name,black_name,pgn,initial_fen,result,reason,base_ms,increment_ms,rated,white_rating_before,black_rating_before,white_rating_delta,black_rating_delta,started_at,ended_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
         .bind(gameId,this.room.id,whiteId,blackId,white?.name||"الأبيض",black?.name||"الأسود",this.room.pgn||"",this.room.initialFen||new Chess().fen(),result,this.room.result.reason,this.room.baseMs,this.room.incrementMs,rated?1:0,whiteBefore,blackBefore,rated?whiteDelta:null,rated?blackDelta:null,new Date(this.room.startedAt||this.room.createdAt).toISOString(),now));
