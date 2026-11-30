@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ensureProfile, profileFetch } from '../../profile/profileStore';
+import { ensureProfile, profileFetch, readStoredProfile } from '../../profile/profileStore';
 import { useUiStore } from '../../store/uiStore';
 import styles from './CommunityPanel.module.css';
 const api=()=>window.location.origin;
@@ -19,6 +19,7 @@ export function CommunityPanel(){
  const [showClub,setShowClub]=useState(false);
  const [notice,setNotice]=useState('');
  const [busy,setBusy]=useState(false);
+ const currentName=()=>readStoredProfile()?.profile.displayName||'لاعب زيوس';
  async function refresh(){
   const [lb,ts,cs]=await Promise.all([
    fetch(api()+'/api/leaderboard').then(r=>r.json()),
@@ -26,12 +27,12 @@ export function CommunityPanel(){
    fetch(api()+'/api/clubs').then(r=>r.json())
   ]);
   setPlayers(lb.players||[]);setTournaments(ts.tournaments||[]);setClubs(cs.clubs||[]);
-  try{await ensureProfile(api(),'لاعب زيوس');const fs=await profileFetch<{friends:any[]}>(api(),'/api/friends');setFriends(fs.friends||[]);}catch{}
+  try{await ensureProfile(api(),currentName());const fs=await profileFetch<{friends:any[]}>(api(),'/api/friends');setFriends(fs.friends||[]);}catch{}
  }
  useEffect(()=>{void refresh().catch(e=>setNotice(e instanceof Error?e.message:'تعذّر تحميل المجتمع.'));},[]);
  async function createTournament(){
   if(!tournamentTitle.trim())return;setBusy(true);
-  try{await ensureProfile(api());await profileFetch(api(),'/api/tournaments',{method:'POST',body:JSON.stringify({title:tournamentTitle,format:'arena',baseSeconds:600,incrementSeconds:0,maxPlayers:32})});setTournamentTitle('');setShowTournament(false);setNotice('تم إنشاء البطولة.');await refresh();}
+  try{await ensureProfile(api(),currentName());await profileFetch(api(),'/api/tournaments',{method:'POST',body:JSON.stringify({title:tournamentTitle,format:'arena',baseSeconds:600,incrementSeconds:0,maxPlayers:32})});setTournamentTitle('');setShowTournament(false);setNotice('تم إنشاء البطولة.');await refresh();}
   catch(e){setNotice(e instanceof Error?e.message:'تعذّر إنشاء البطولة.');}finally{setBusy(false);}
  }
  async function joinTournament(id:string){
@@ -59,7 +60,7 @@ export function CommunityPanel(){
  return <div className={styles.panel} dir="rtl">
   <header className={styles.header}><div><span>ZEUS CHESS COMMUNITY</span><h2>المجتمع والمنافسة</h2><p>لاعبون، تصنيفات، أندية وبطولات.</p></div><button onClick={()=>void refresh()}>تحديث</button></header>
   <section className={styles.section}><div className={styles.sectionHead}><h3>لوحة المتصدرين</h3><small>أفضل 100 لاعب</small></div>
-   {players.length===0?<p className={styles.empty}>لا توجد نتائج بعد. العب مباريات مصنفة لتظهر هنا.</p>:<div className={styles.leaderboard}>{players.slice(0,20).map((p,i)=><div key={p.id}><span className={styles.rank}>{i+1}</span><div><b>{p.display_name}</b><small>@{p.username} · {p.games_played} مباراة</small></div><strong>{p.rating}</strong><button onClick={()=>setTab('profile')}>الملف</button></div>)}</div>}
+   {players.length===0?<p className={styles.empty}>لا توجد نتائج بعد. العب مباريات مصنفة لتظهر هنا.</p>:<div className={styles.leaderboard}>{players.slice(0,20).map((p,i)=><div key={p.id}><span className={styles.rank}>{i+1}</span><div><b>{p.display_name}</b><small>@{p.username} · {p.games_played} مباراة</small></div><strong>{p.rating}</strong><button onClick={()=>setFriendName(p.username)}>إضافة صديق</button></div>)}</div>}
   </section>
   <section className={styles.section}><div className={styles.sectionHead}><h3>البطولات</h3><button onClick={()=>setShowTournament(v=>!v)}>إنشاء بطولة</button></div>
    {showTournament&&<div className={styles.form}><input value={tournamentTitle} onChange={e=>setTournamentTitle(e.target.value)} placeholder="اسم البطولة"/><button onClick={()=>void createTournament()} disabled={busy||!tournamentTitle.trim()}>إنشاء</button></div>}
@@ -71,7 +72,7 @@ export function CommunityPanel(){
   </section>
   <section className={styles.section}><div className={styles.sectionHead}><h3>الأصدقاء</h3><small>{friends.length} طلب أو صداقة</small></div>
    <div className={styles.form}><input value={friendName} onChange={e=>setFriendName(e.target.value)} placeholder="اسم مستخدم اللاعب"/><button onClick={()=>void addFriend()} disabled={!friendName.trim()}>إرسال طلب</button></div>
-   {friends.map((f,i)=><article className={styles.friend} key={i}><div><b>{f.requester_name} ↔ {f.addressee_name}</b><small>{f.status==='accepted'?'صداقة':f.addressee_username===f.requester_username?'طلب':'طلب صداقة معلّق'}</small></div>{f.status==='pending'&&<button onClick={()=>void acceptFriend(f.requester_id)}>قبول</button>}</article>)}
+   {friends.map((f,i)=><article className={styles.friend} key={i}><div><b>{f.requester_name} ↔ {f.addressee_name}</b><small>{f.status==='accepted'?'صداقة':f.addressee_username===f.requester_username?'طلب':'طلب صداقة معلّق'}</small></div>{f.status==='pending'&&f.addressee_id===readStoredProfile()?.profile.id&&<button onClick={()=>void acceptFriend(f.requester_id)}>قبول</button>}</article>)}
   </section>
   {notice&&<p className={styles.notice} role="status">{notice}</p>}
  </div>;
