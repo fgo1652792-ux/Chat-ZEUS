@@ -250,9 +250,8 @@ export function browserEngines(env: RegistryEnv = currentEnv()): EngineDescripto
       name: `${sf} (browser, maximum strength${fullBytes > 0 ? `, ${formatDownload(fullBytes)} download` : ''})`,
       short,
       badge: 'browser max',
-      available: isolated,
-      ...notIsolated,
-      ...(fullBytes > 0 ? { downloadBytes: fullBytes } : {}),
+      available: false,
+      reason: 'نسخة القوة الكاملة غير مضمنة في إصدار الويب الخفيف.',
     },
   ];
   return list.map(support);
