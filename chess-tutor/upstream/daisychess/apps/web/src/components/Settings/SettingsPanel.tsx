@@ -188,7 +188,8 @@ export function SettingsPanel() {
     dark: preset?.dark ?? boardThemes[0]!.dark,
   };
   return (
-    <div className={styles.panel} data-testid="settings-panel">\n      <ThemeStudio />
+    <div className={styles.panel} data-testid="settings-panel">
+      <ThemeStudio />
       <LichessAccountSection />
 
       <fieldset className={styles.group}>
