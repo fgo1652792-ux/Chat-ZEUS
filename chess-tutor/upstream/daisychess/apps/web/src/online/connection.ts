@@ -30,13 +30,14 @@ function ensureMoveSubscription(){
  });
 }
 
-export function connectRoom(apiBase:string,roomId:string,name:string,token='',preferredColor?:'white'|'black'){
+export function connectRoom(apiBase:string,roomId:string,name:string,token='',preferredColor?:'white'|'black',authToken=''){
  ensureMoveSubscription();
  if(socket){try{socket.close(1000,'Switching room');}catch{}socket=null;}
  const base=apiBase.replace(/\/+$/,'').replace(/^http:/,'ws:').replace(/^https:/,'wss:');
  const query=new URLSearchParams({name});
  if(token)query.set('token',token);
  if(preferredColor)query.set('color',preferredColor);
+ if(authToken)query.set('auth',authToken);
  const ws=new WebSocket(base+'/api/rooms/'+encodeURIComponent(roomId)+'/ws?'+query.toString());
  socket=ws;
  useOnlineStore.getState().setSession({roomId,role:'spectator',color:null,token});
