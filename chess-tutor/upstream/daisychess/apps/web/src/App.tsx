@@ -30,6 +30,7 @@ import { installAutoReview } from './review/autoReview';
 import { installReviewTour, setEndgameTrainHandler, useTourStore } from './review/tourStore';
 import { installRoomRoute } from './room/roomStore';
 import { useRoomStatus } from './room/useRoomStatus';
+import { useOnlineMovableColor, useOnlineStore } from './online/onlineStore';
 import { useReviewStore } from './review/reviewStore';
 import { selectPrimary, useAnalysisStore } from './store/analysisStore';
 import { usePreviewStore } from './store/previewStore';
@@ -65,8 +66,8 @@ const EndgamesPanel = lazy(() =>
 const LivePanel = lazy(() =>
   import('./components/Live/LivePanel').then((m) => ({ default: m.LivePanel })),
 );
-const FriendPanel = lazy(() =>
-  import('./components/Room/FriendPanel').then((m) => ({ default: m.FriendPanel })),
+const OnlinePanel = lazy(() =>
+  import('./components/Online/OnlinePanel').then((m) => ({ default: m.OnlinePanel })),
 );
 const ReviewPanel = lazy(() =>
   import('./components/Review/ReviewPanel').then((m) => ({ default: m.ReviewPanel })),
@@ -140,14 +141,14 @@ export function statusText(s: GameState): string {
   const side = turn(s);
   switch (gameStatus(s)) {
     case 'checkmate':
-      return `Checkmate — ${side === 'white' ? 'Black' : 'White'} wins`;
+      return 'كش مات — فاز ' + (side === 'white' ? 'الأسود' : 'الأبيض');
     case 'stalemate':
       return 'تعادل بسبب الجمود';
     case 'draw':
       return 'تعادل';
     default:
       if (isCheck(s)) return 'كش!';
-      return `${side === 'white' ? 'White' : 'Black'} to move`;
+      return 'دور ' + (side === 'white' ? 'الأبيض' : 'الأسود');
   }
 }
 
@@ -224,13 +225,15 @@ function ConnectedBoard() {
   const drillMovable = useDrillMovableColor();
   const puzzleMovable = usePuzzleMovableColor();
   const endgameMovable = useEndgameMovableColor();
+  const onlineActive = useOnlineStore((s) => s.active);
+  const onlineMovable = useOnlineMovableColor();
   const trainerMovable =
     puzzleMovable !== undefined
       ? puzzleMovable
       : drillMovable !== undefined
         ? drillMovable
         : playMovable;
-  const movableColor = endgameMovable !== undefined ? endgameMovable : trainerMovable;
+  const movableColor = onlineActive ? onlineMovable : endgameMovable !== undefined ? endgameMovable : trainerMovable;
   return <Board shapes={shapes} previewFen={previewFen} movableColor={movableColor} />;
 }
 
