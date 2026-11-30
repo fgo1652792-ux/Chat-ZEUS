@@ -453,25 +453,25 @@ export function feedbackText(
 ): string {
   switch (f.kind) {
     case 'start':
-      return s.userColor === 'white' ? `${f.text} Your move.` : `${f.text} The book opens.`;
+      return s.userColor === 'white' ? `${f.text} دورك.` : `${f.text} يبدأ الكتاب.`;
     case 'book':
-      return `Book: ${f.name ?? `${f.san} is a book move`}`;
+      return `نقلة من الكتاب: ${f.name ?? `${f.san} نقلة معتمدة في الافتتاحية`}`;
     case 'app':
-      return `Book reply ${f.san}${f.name ? ` (${f.name})` : ''}. Your move.`;
+      return `رد الافتتاحية ${f.san}${f.name ? ` (${f.name})` : ''}. دورك.`;
     case 'otherLine':
-      return `${f.san} is book${f.name ? ` (${f.name})` : ''}, but not the ${s.opening?.name ?? ''} line. Try again.`;
+      return `${f.san} نقلة معروفة، لكنها ليست ضمن خط ${s.opening?.name ?? ''}. حاول مجدداً.`;
     case 'checking':
-      return `${f.san} is not in the book — checking with the engine…`;
+      return `${f.san} غير موجودة في الافتتاحية — جارٍ فحصها بالمحرك…`;
     case 'fine':
       return f.retry
-        ? `Not book, but fine (${f.eval}). The ${s.opening?.name ?? ''} line continues differently — try again.`
-        : `Not book, but fine (${f.eval}). Out of book.`;
-    case 'خطأ':
-      return `Mistake: ${f.san} loses ${formatLoss(f.lossCp)} (${f.playedEval}).`;
+        ? `ليست من الكتاب لكنها مقبولة (${f.eval}). يتابع خط ${s.opening?.name ?? ''} بطريقة مختلفة — حاول مجدداً.`
+        : `ليست من الكتاب لكنها مقبولة (${f.eval}). انتهى خط الافتتاحية.`;
+    case 'mistake':
+      return `خطأ: النقلة ${f.san} تخسر ${formatLoss(f.lossCp)} (${f.playedEval}).`;
     case 'error':
-      return `Engine check failed: ${f.message}`;
+      return `فشل فحص المحرك: ${f.message}`;
     case 'retry':
-      return `Try again: find a better move than ${f.san}.`;
+      return `حاول مجدداً: ابحث عن نقلة أفضل من ${f.san}.`;
   }
 }
 
@@ -494,15 +494,15 @@ function AfterBookField() {
   return (
     <>
       <label className={styles.field}>
-        <span>After the book</span>
+        <span>بعد انتهاء الافتتاحية</span>
         <select
           value={afterBook}
           onChange={(e) => setAfterBook(e.target.value as DrillAfterBook)}
           aria-describedby={note ? `${id}-after` : undefined}
         >
-          <option value="stop">Stop (summary)</option>
-          <option value="stockfish">Continue vs Stockfish</option>
-          <optgroup label="Continue vs human-like (server)">
+          <option value="stop">توقف واعرض الملخص</option>
+          <option value="stockfish">تابع ضد Stockfish</option>
+          <optgroup label="تابع ضد خصم بأسلوب بشري (خادم)">
             {HUMAN_PRESETS.map((p) => {
               const reason = known(p.id);
               return (
@@ -512,7 +512,7 @@ function AfterBookField() {
                   disabled={reason !== undefined && p.id !== afterBook}
                   title={reason}
                 >
-                  {`Continue vs ${p.label}${reason ? ' (unavailable)' : ''}`}
+                  {`تابع ضد ${p.label}${reason ? ' (غير متاح)' : ''}`}
                 </option>
               );
             })}
@@ -521,7 +521,7 @@ function AfterBookField() {
       </label>
       {note && (
         <p className={styles.note} id={`${id}-after`} data-testid="drill-maia-unavailable">
-          Human-like (Maia): {note}
+          خصم بأسلوب بشري (Maia): {note}
         </p>
       )}
     </>
@@ -534,9 +534,9 @@ function Drill({ opening }: { opening: BookOpening }) {
   const colorName = useId();
   const engineLine =
     s.runsOn?.kind === 'server'
-      ? `Checked on the server${s.runsOn.name ? ` (${s.runsOn.name})` : ''}.`
+      ? `تم الفحص على الخادم${s.runsOn.name ? ` (${s.runsOn.name})` : ''}.`
       : s.runsOn?.kind === 'browser'
-        ? 'Checked in the browser.'
+        ? 'تم الفحص في المتصفح.'
         : null;
 
   if (s.status === 'idle') {
@@ -544,7 +544,7 @@ function Drill({ opening }: { opening: BookOpening }) {
       <>
         {s.message && <p className={styles.message}>{s.message}</p>}
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>You play</legend>
+          <legend className={styles.legend}>لونك في المباراة</legend>
           <div className={styles.segmented}>
             {COLORS.map((c) => (
               <label key={c.id} className={styles.segment}>
@@ -568,13 +568,11 @@ function Drill({ opening }: { opening: BookOpening }) {
           title={lock ? lockText(lock) : undefined}
           onClick={() => s.start(opening)}
         >
-          Start drill
+          ابدأ التدريب
         </button>
-        {lock && <p className={styles.note}>{lockText(lock)}: the drill uses the engine.</p>}
+        {lock && <p className={styles.note}>{lockText(lock)}: يستخدم التدريب محرك الشطرنج.</p>}
         <p className={styles.note}>
-          The book plays the other side (main lines more often). A move outside the book is checked
-          by the engine: within 0.3 pawns of the best move it is fine, otherwise try again. Mistakes
-          come back for training (Due).
+          يلعب الكتاب باللون الآخر (مع تفضيل الخطوط الرئيسية). أي نقلة خارج الافتتاحية يفحصها المحرك: إذا كان تقييمها ضمن 0.3 بيدق من أفضل نقلة فهي مقبولة، وإلا فحاول مجدداً. وستعود الأخطاء في تدريبات المراجعة.
         </p>
       </>
     );
@@ -585,18 +583,18 @@ function Drill({ opening }: { opening: BookOpening }) {
     <>
       <div
         className={
-          f?.kind === 'خطأ' || f?.kind === 'error' ? styles.feedbackBad : styles.feedback
+          f?.kind === 'mistake' || f?.kind === 'error' ? styles.feedbackBad : styles.feedback
         }
         role="status"
         aria-live="polite"
         data-testid="drill-feedback"
       >
-        {f ? feedbackText(f, s) : s.phase === 'user' ? 'Your move.' : '…'}
+        {f ? feedbackText(f, s) : s.phase === 'user' ? 'دورك.' : '…'}
         {f?.kind === 'خطأ' && (
           <p className={styles.best}>
             {f.bestSan ? (
               <>
-                Best was <strong>{f.bestSan}</strong> ({f.bestEval})
+                أفضل نقلة كانت <strong>{f.bestSan}</strong> ({f.bestEval})
                 {f.pvText && (
                   <>
                     : <span className={styles.pv}>{f.pvText}</span>
@@ -604,7 +602,7 @@ function Drill({ opening }: { opening: BookOpening }) {
                 )}
               </>
             ) : (
-              `Engine eval ${f.bestEval}.`
+              `تقييم المحرك ${f.bestEval}.`
             )}
           </p>
         )}
