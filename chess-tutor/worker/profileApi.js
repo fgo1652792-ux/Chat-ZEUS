@@ -134,7 +134,7 @@ export async function handleSocialApi(request,env,url){
   const auth=await requireUser(request,env);if(!auth)return json({error:"يلزم تسجيل ملف شخصي."},401);
   const body=await request.json().catch(()=>({}));
   const title=clean(body.title,64);if(!title)return json({error:"اسم البطولة مطلوب."},400);
-  const format=["arena","swiss","round-robin"].includes(body.format)?body.format:"arena";
+  const format=["arena","swiss","round-robin"].includes(body.format)?body.format:"swiss";
   const base=Math.max(0,Math.min(7200,Number(body.baseSeconds??600)));
   const increment=Math.max(0,Math.min(60,Number(body.incrementSeconds??0)));
   const max=Math.max(2,Math.min(512,Number(body.maxPlayers??32)));
