@@ -47,12 +47,12 @@ export function gameOutcome(s: Pick<GameState, 'startFen' | 'moves' | 'ply'>): O
 }
 
 export const REASON_TEXT: Record<EndReason, string> = {
-  checkmate: 'Checkmate',
-  stalemate: 'Stalemate',
-  insufficient_material: 'Insufficient material',
-  fifty_moves: 'Fifty-move rule',
-  threefold_repetition: 'Threefold repetition',
-  resign: 'Resignation',
+  checkmate: 'كش مات',
+  stalemate: 'جمود',
+  insufficient_material: 'قطع غير كافية للفوز',
+  fifty_moves: 'قاعدة الخمسين نقلة',
+  threefold_repetition: 'تكرار الوضعية ثلاث مرات',
+  resign: 'استسلام',
   timeout: 'Time out',
   engine_error: 'Engine error',
   aborted: 'Position changed',
