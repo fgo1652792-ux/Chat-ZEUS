@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { StockfishEngine } from "./engine/stockfish.js";
+import { defaultBase, discoverModels, streamChat } from "./ai/providers.js";
 import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
 import {
@@ -78,6 +79,10 @@ function App() {
   const [customModel,setCustomModel] = useState(saved.customModel || "");
   const [aiMessages,setAiMessages] = useState([{role:"assistant",text:"مرحباً! أستطيع شرح وضعية الرقعة، تحليل النقلات، ومساعدتك على فهم خطط اللعب. ابدأ مباراة أو اسألني عن الشطرنج."}]);
   const [aiInput,setAiInput] = useState("");
+  const [aiBusy,setAiBusy] = useState(false);
+  const [modelLoading,setModelLoading] = useState(false);
+  const [availableModels,setAvailableModels] = useState([]);
+  const [persistApiKey,setPersistApiKey] = useState(saved.persistApiKey || false);
   const [boardLight,setBoardLight] = useState(theme.boardLight);
   const [boardDark,setBoardDark] = useState(theme.boardDark);
 
@@ -90,8 +95,8 @@ function App() {
     document.documentElement.style.setProperty("--glass",theme.glass);
     document.documentElement.style.setProperty("--board-light",boardLight);
     document.documentElement.style.setProperty("--board-dark",boardDark);
-    localStorage.setItem(STORE,JSON.stringify({theme,preset,gameMode, pgn:game.pgn(),aiProvider,aiModel,apiBase,apiKey,customModel,engineLevel}));
-  },[theme,preset,gameMode,game,aiProvider,aiModel,apiBase,apiKey,customModel,engineLevel,boardLight,boardDark]);
+    localStorage.setItem(STORE,JSON.stringify({theme,preset,gameMode, pgn:game.pgn(),aiProvider,aiModel,apiBase,apiKey:persistApiKey?apiKey:"",persistApiKey,customModel,engineLevel}));
+  },[theme,preset,gameMode,game,aiProvider,aiModel,apiBase,apiKey,customModel,engineLevel,persistApiKey,boardLight,boardDark]);
 
   useEffect(() => () => { searchToken.current += 1; engineRef.current?.dispose(); engineRef.current = null; }, []);
 
@@ -172,11 +177,34 @@ function App() {
     if(gameMode==="computer" && next.turn()==="b") next.undo();
     setGame(next); setLastMove(null); setStatus("تراجعت عن آخر نقلة.");
   }
-  function sendCoach() {
-    const q=aiInput.trim(); if(!q) return;
-    setAiMessages(m=>[...m,{role:"user",text:q}]);
+  async function sendCoach() {
+    const q=aiInput.trim(); if(!q||aiBusy) return;
     setAiInput("");
-    setAiMessages(m=>[...m,{role:"assistant",text:"سياق المباراة جاهز للمدرّب: "+game.fen()+". عند ربط مزود الذكاء الاصطناعي في إعداداتك، ستُرسل هذه الوضعية وسجل النقلات ليجيب النموذج عنها. يمكنك الآن متابعة اللعب أو إعداد مزودك."}]);
+    const system="أنت مدرب شطرنج محترف وصبور، تشرح بالعربية الواضحة لمتعلم مبتدئ. اشرح النقلات والخطط دون افتراض معرفة المصطلحات. سياق المباراة الحالي: FEN="+game.fen()+"؛ PGN="+(game.pgn()||"لا توجد نقلات بعد")+". إذا لم تكن متأكداً من أفضل نقلة فقل ذلك ولا تخترع تحليلاً. ميّز بين تقييم المحرك ورأيك التعليمي.";
+    const nextMessages=[...aiMessages,{role:"user",content:q+"\\n\\nاشرح لي بالاستناد إلى وضعية المباراة وسجلها الحالي."}];
+    setAiMessages(m=>[...m,{role:"user",text:q},{role:"assistant",text:""}]);
+    setAiBusy(true);
+    try {
+      if(!apiKey) throw new Error("أضف مفتاح المزود في مركز الذكاء الاصطناعي أولاً.");
+      await streamChat({
+        provider:aiProvider,baseUrl:apiBase||defaultBase(aiProvider),key:apiKey,
+        model:aiModel||customModel,
+        messages:[{role:"system",content:system},...nextMessages],
+        onToken:(token)=>setAiMessages(m=>m.map((item,i)=>i===m.length-1?{...item,text:item.text+token}:item))
+      });
+    } catch(error) {
+      setAiMessages(m=>m.map((item,i)=>i===m.length-1?{...item,text:"تعذّر إكمال الرد: "+(error?.message||"خطأ اتصال")+"\\nتحقق من عنوان المزود والمفتاح ودعم المتصفح للاتصال المباشر."}:item));
+    } finally { setAiBusy(false); }
+  }
+  async function loadModels() {
+    setModelLoading(true);
+    try {
+      const models=await discoverModels({provider:aiProvider,baseUrl:apiBase||defaultBase(aiProvider),key:apiKey});
+      setAvailableModels(models);
+      if(models.length&&!models.includes(aiModel)) setAiModel(models[0]);
+      setStatus("تم العثور على "+models.length+" نموذجاً من "+aiProvider+".");
+    } catch(error) { setStatus("تعذّر اكتشاف النماذج: "+(error?.message||"خطأ اتصال")); }
+    finally { setModelLoading(false); }
   }
   function applyPreset(value) {
     setPreset(value);
@@ -244,9 +272,9 @@ function App() {
 
   function renderAI() {
     return <div className="page-content"><div className="page-title-row"><div><span className="eyebrow">AI CONTROL CENTER</span><h1>مركز الذكاء الاصطناعي</h1><p>أدر مزوديك ونماذجك واجعل مدربك يفهم سياق المباراة.</p></div><span className="status-chip"><span className="pulse-dot"/> إعداد محلي</span></div>
-      <div className="ai-layout"><GlassCard className="provider-list"><div className="section-heading compact"><div><span className="eyebrow">PROVIDERS</span><h3>المزودون</h3></div><Layers3 size={18}/></div>{PROVIDERS.map((p,i)=><button key={p} className={"provider-row "+(aiProvider===p?"active":"")} onClick={()=>{setAiProvider(p);setAiModel((MODELS[p]||[])[1]||"");}}><span className="provider-mark">{p==="OpenAI"?"◎":p==="Google Gemini"?"✦":p==="Anthropic Claude"?"A":p==="OpenRouter"?"◈":p==="DeepSeek"?"深":p==="Ollama"?"◉":"✧"}</span><b>{p}</b>{aiProvider===p&&<Check size={15}/>}</button>)}</GlassCard>
-      <GlassCard className="provider-config"><div className="section-heading compact"><div><span className="eyebrow">CONNECTION</span><h3>إعداد {aiProvider}</h3></div><span className="provider-status">غير مختبر</span></div><label className="field-label">عنوان API الأساسي (Base URL)</label><input className="dark-input" value={apiBase} onChange={e=>setApiBase(e.target.value)} placeholder={aiProvider==="OpenAI"?"https://api.openai.com/v1":"https://your-provider.example/v1"}/><label className="field-label">مفتاح API</label><input className="dark-input" type="password" value={apiKey} onChange={e=>setApiKey(e.target.value)} placeholder="أدخل مفتاح المزود"/><label className="field-label">النموذج</label><select className="dark-input" value={aiModel} onChange={e=>setAiModel(e.target.value)}>{(MODELS[aiProvider]||[]).map(m=><option key={m} value={m}>{m}</option>)}</select>{aiProvider==="Custom OpenAI-compatible"&&<><label className="field-label">اسم النموذج المخصص</label><input className="dark-input" value={customModel} onChange={e=>setCustomModel(e.target.value)} placeholder="model-name"/></>}<div className="provider-actions"><button className="secondary-button" onClick={()=>setStatus("تم حفظ إعدادات المزود على هذا الجهاز.")}>حفظ الإعدادات</button><button className="primary-button" onClick={()=>setStatus("سيتم تفعيل اختبار الاتصال واكتشاف النماذج في تكامل API القادم.")}><Zap size={15}/> اختبار الاتصال</button></div><div className="info-strip"><Shield size={16}/><span>الإعدادات محفوظة محلياً في هذا المتصفح. لا ترسل مفاتيحك إلى أي جهة أخرى.</span></div></GlassCard></div>
-      <GlassCard className="coach-preview"><div className="section-heading compact"><div><span className="eyebrow">CHESS COACH</span><h3>مدربك الذكي</h3></div><BrainCircuit size={19}/></div><div className="chat-messages">{aiMessages.map((m,i)=><div key={i} className={"chat-bubble "+m.role}>{m.text}</div>)}</div><div className="chat-compose"><input value={aiInput} onChange={e=>setAiInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&sendCoach()} placeholder="اسأل عن وضعية الرقعة أو أي فكرة شطرنجية..."/><button onClick={sendCoach}><ArrowLeft size={17}/></button></div></GlassCard>
+      <div className="ai-layout"><GlassCard className="provider-list"><div className="section-heading compact"><div><span className="eyebrow">PROVIDERS</span><h3>المزودون</h3></div><Layers3 size={18}/></div>{PROVIDERS.map((p,i)=><button key={p} className={"provider-row "+(aiProvider===p?"active":"")} onClick={()=>{setAiProvider(p);setAiModel((MODELS[p]||[])[1]||"");setApiBase(defaultBase(p));setAvailableModels([]);}}><span className="provider-mark">{p==="OpenAI"?"◎":p==="Google Gemini"?"✦":p==="Anthropic Claude"?"A":p==="OpenRouter"?"◈":p==="DeepSeek"?"深":p==="Ollama"?"◉":"✧"}</span><b>{p}</b>{aiProvider===p&&<Check size={15}/>}</button>)}</GlassCard>
+      <GlassCard className="provider-config"><div className="section-heading compact"><div><span className="eyebrow">CONNECTION</span><h3>إعداد {aiProvider}</h3></div><span className="provider-status">غير مختبر</span></div><label className="field-label">عنوان API الأساسي (Base URL)</label><input className="dark-input" value={apiBase} onChange={e=>setApiBase(e.target.value)} placeholder={aiProvider==="OpenAI"?"https://api.openai.com/v1":"https://your-provider.example/v1"}/><label className="field-label">مفتاح API</label><input className="dark-input" type="password" value={apiKey} onChange={e=>setApiKey(e.target.value)} placeholder="أدخل مفتاح المزود"/><label className="field-label">النموذج</label><div className="model-row"><select className="dark-input" value={aiModel} onChange={e=>setAiModel(e.target.value)}>{(availableModels.length?availableModels:MODELS[aiProvider]||[]).map(m=><option key={m} value={m}>{m}</option>)}</select><button className="secondary-button small" onClick={loadModels} disabled={modelLoading||!apiKey}>{modelLoading?"جارٍ البحث...":"اكتشاف النماذج"}</button></div>{aiProvider==="Custom OpenAI-compatible"&&<><label className="field-label">اسم النموذج المخصص</label><input className="dark-input" value={customModel} onChange={e=>setCustomModel(e.target.value)} placeholder="model-name"/></>}<label className="setting-row api-persist"><div><b>حفظ المفتاح على هذا الجهاز</b><small>اتركه مغلقاً لاستخدام المفتاح لهذه الجلسة فقط.</small></div><input type="checkbox" checked={persistApiKey} onChange={e=>setPersistApiKey(e.target.checked)}/></label><div className="provider-actions"><button className="secondary-button" onClick={()=>setStatus("تم حفظ إعدادات المزود على هذا الجهاز.")}>حفظ الإعدادات</button><button className="primary-button" onClick={loadModels} disabled={modelLoading||!apiKey}><Zap size={15}/> {modelLoading?"جارٍ الاختبار...":"اختبار واكتشاف النماذج"}</button></div><div className="info-strip"><Shield size={16}/><span>الإعدادات محفوظة محلياً في هذا المتصفح. لا ترسل مفاتيحك إلى أي جهة أخرى.</span></div></GlassCard></div>
+      <GlassCard className="coach-preview"><div className="section-heading compact"><div><span className="eyebrow">CHESS COACH</span><h3>مدربك الذكي</h3></div><BrainCircuit size={19}/></div><div className="chat-messages">{aiMessages.map((m,i)=><div key={i} className={"chat-bubble "+m.role}>{m.text}</div>)}</div><div className="chat-compose"><input value={aiInput} onChange={e=>setAiInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&sendCoach()} placeholder="اسأل عن وضعية الرقعة أو أي فكرة شطرنجية..."/><button onClick={sendCoach} disabled={aiBusy||!aiInput.trim()}><ArrowLeft size={17}/></button></div></GlassCard>
     </div>;
   }
 
