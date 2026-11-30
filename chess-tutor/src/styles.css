@@ -16,3 +16,12 @@
 
 .model-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.model-row .secondary-button{white-space:nowrap}.api-persist{margin-top:12px}.api-persist input{accent-color:#fff;width:16px;height:16px}
 @media(max-width:520px){.model-row{grid-template-columns:1fr}.model-row .secondary-button{width:100%}}
+
+.analysis-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:14px;align-items:start}.analysis-board .chessboard-wrap{max-width:680px;margin:0 auto 15px}.analysis-side{display:flex;flex-direction:column;gap:13px}.analysis-score{font-size:clamp(38px,6vw,64px);font-weight:600;letter-spacing:-2px;text-align:center;padding:20px 0 8px}.analysis-meta{display:flex;justify-content:center;gap:15px;color:#888;font-size:9px}.best-move{text-align:center;padding:12px}.best-move b,.best-move small{display:block}.best-move b{font-size:30px}.best-move small{font:11px ui-monospace,monospace;color:#888;margin-top:4px}.best-move p,.empty-analysis{font-size:10px;color:#888;line-height:1.8;text-align:center}.empty-analysis{padding:18px}
+.glass-card{background:linear-gradient(145deg,color-mix(in srgb,var(--glass) 7%,var(--panel)),var(--panel));border-color:color-mix(in srgb,var(--text) 12%,transparent)}
+.sidebar{background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 96%,transparent),var(--app-bg));border-left-color:color-mix(in srgb,var(--text) 10%,transparent)}
+.mode-card,.tool-grid button,.guest-profile,.icon-button,.board-controls button,.subtle-button,.time-options button,.color-options button{border-color:color-mix(in srgb,var(--text) 13%,transparent)}
+.primary-button{background:var(--accent);color:var(--app-bg);border-color:var(--accent)}
+.secondary-button{border-color:color-mix(in srgb,var(--text) 20%,transparent)}
+.hero-copy h1 span{color:var(--muted)}
+@media(max-width:760px){.analysis-layout{grid-template-columns:1fr}}
