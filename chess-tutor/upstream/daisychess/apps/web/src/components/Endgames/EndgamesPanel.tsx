@@ -75,13 +75,13 @@ function CourseList() {
           data-testid="endgames-train-due"
           onClick={() => void store().trainDue()}
         >
-          Train due{' '}
+          تدرّب على المستحق{' '}
           <span className={styles.badge} data-testid="endgames-due-count">
             {due.length}
           </span>
         </button>
         <span className={styles.meta} data-testid="endgames-stats">
-          {doneCount} of {lessons.length} lessons done
+          اكتملت {doneCount} من {lessons.length} دروس
         </span>
       </div>
       {LESSON_GROUPS.map((group) => {
@@ -109,7 +109,7 @@ function CourseList() {
               {list.map((l) => {
                 const mark = lessonMark(progress, l.id, now);
                 const markText =
-                  mark === 'مستحق' && progress.lessons[l.id]?.done ? '✓ due' : MARK_TEXT[mark];
+                  mark === 'due' && progress.lessons[l.id]?.done ? '✓ مستحق' : MARK_TEXT[mark];
                 return (
                   <li key={l.id}>
                     <button
@@ -122,7 +122,7 @@ function CourseList() {
                     >
                       <span className={styles.name}>
                         {l.title}
-                        {l.advanced && <span className={styles.tag}> · advanced</span>}
+                        {l.advanced && <span className={styles.tag}> · متقدم</span>}
                       </span>
                       <span className={styles.tag}>
                         {l.userSide === 'white' ? 'الأبيض' : 'الأسود'} to {GOAL_TEXT[l.goal]}
