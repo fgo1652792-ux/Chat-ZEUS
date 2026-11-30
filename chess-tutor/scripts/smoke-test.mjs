@@ -34,6 +34,9 @@ const resource = await post("/mcp", { jsonrpc:"2.0",id:3,method:"resources/read"
 const resourceData = await resource.json();
 assert.match(resourceData.result.contents[0].text, /ZEUS CHESS/);
 
+const matchmaking = await fetch(base + "/api/matchmaking/ws");
+assert.equal(matchmaking.status, 400, "matchmaking endpoint should require a WebSocket upgrade");
+
 const created = await post("/api/rooms", { baseSeconds:300, incrementSeconds:2 });
 assert.equal(created.status, 201, "a new multiplayer room should be created");
 const room = await created.json();
