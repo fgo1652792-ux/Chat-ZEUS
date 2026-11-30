@@ -76,10 +76,24 @@ export class ChessRoom extends DurableObject {
       }
     }
     if(tournamentSeat){
-      if(this.room.players[tournamentSeat])return {role:"spectator",color:null,token:""};
+      const existing=this.room.players[tournamentSeat];
+      if(existing&&existing.userId===userId){
+        const newToken=crypto.randomUUID();existing.token=newToken;existing.name=name||existing.name;existing.connected=true;
+        return {role:"player",color:tournamentSeat,token:newToken};
+      }
+      if(existing)return {role:"spectator",color:null,token:""};
       const newToken=crypto.randomUUID();
       this.room.players[tournamentSeat]={name,token:newToken,userId,connected:true,joinedAt:Date.now()};
       return {role:"player",color:tournamentSeat,token:newToken};
+    }
+    if(userId){
+      for(const color of ["white","black"]){
+        const player=this.room.players[color];
+        if(player&&player.userId===userId){
+          const newToken=crypto.randomUUID();player.token=newToken;player.name=name||player.name;player.connected=true;
+          return {role:"player",color,token:newToken};
+        }
+      }
     }
     const order=desiredColor==="white"?["white","black"]:desiredColor==="black"?["black","white"]:["white","black"];
     for(const color of order){
