@@ -127,7 +127,7 @@ export function OnlinePanel(){
     <div className={styles.player}><span className={styles.piece}>♔</span><div><b>{players.white?.name||'بانتظار الأبيض'}</b><small>الأبيض {color==='white'?'· أنت':''}</small></div><strong>{showClock('white')}</strong></div>
     <div className={styles.player}><span className={styles.piece}>♚</span><div><b>{players.black?.name||'بانتظار الأسود'}</b><small>الأسود {color==='black'?'· أنت':''}</small></div><strong>{showClock('black')}</strong></div>
    </div>
-   {!connected&&<p className={styles.wait}>انقطع الاتصال. يمكنك إعادة الاتصال دون فقدان المباراة.</p>}
+   {!connected&&<div className={styles.wait}>انقطع الاتصال. يمكنك إعادة الاتصال دون فقدان المباراة. <button onClick={()=>connect(roomId||roomCode)}>إعادة الاتصال</button></div>}
    {connected&&role==='spectator'&&<p className={styles.wait}>دخلت كمشاهد؛ مقعدا اللاعبين مشغولان.</p>}
    {finished&&<p className={styles.result}>{finished}{result?.winner?' — الفائز '+(result.winner==='white'?'الأبيض':'الأسود'):''}</p>}
    <div className={styles.matchActions}>
