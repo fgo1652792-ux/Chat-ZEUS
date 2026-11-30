@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 
 export type TabId =
+  | 'home'
+  | 'ai'
+  | 'community'
   | 'moves'
   | 'play'
   | 'openings'
@@ -35,7 +38,7 @@ interface UiStore {
 }
 
 export const useUiStore = create<UiStore>()((set) => ({
-  activeTab: 'moves',
+  activeTab: 'home',
   setActiveTab: (activeTab) => set({ activeTab }),
   puzzleMode: 'puzzles',
   setPuzzleMode: (puzzleMode) => set({ puzzleMode }),
