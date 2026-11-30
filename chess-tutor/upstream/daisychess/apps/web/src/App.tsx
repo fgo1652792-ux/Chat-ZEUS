@@ -18,7 +18,6 @@ import { EngineToggle } from './components/EngineToggle/EngineToggle';
 import { ConnectedEvalBar } from './components/EvalBar/EvalBar';
 import { ImportPanel } from './components/Import/ImportPanel';
 import { AccountChip } from './components/LichessAccount/AccountChip';
-import { ThemeToggle } from './components/ThemeToggle/ThemeToggle';
 import { MoveList } from './components/MoveList/MoveList';
 import { Notice } from './components/Notice/Notice';
 import { PlayIndicator } from './components/Play/PlayIndicator';
@@ -292,7 +291,6 @@ export function App() {
         </h1>
         <div className={styles.headerActions}>
           <AccountChip />
-          <ThemeToggle />
           {phone && <OptionsButton />}
         </div>
       </header>
