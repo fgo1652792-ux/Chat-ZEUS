@@ -7,6 +7,7 @@ import {
   LOCAL_TIME_CONTROLS,
   presetOf,
   timeControlLabel,
+  TIME_CATEGORY_LABEL,
   toSetting,
   type ClockSetting,
 } from '../../clock/timeControls';
@@ -137,7 +138,7 @@ export function TimeControlField({
           }}
         >
           {GROUPS.map((g) => (
-            <optgroup key={g.category} label={g.category}>
+            <optgroup key={g.category} label={TIME_CATEGORY_LABEL[g.category]}>
               {g.list.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.label}
