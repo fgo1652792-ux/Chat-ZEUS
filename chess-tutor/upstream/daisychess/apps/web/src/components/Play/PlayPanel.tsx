@@ -37,27 +37,27 @@ import { OpenSettingsButton } from '../Settings/OpenSettingsButton';
 import styles from './PlayPanel.module.css';
 
 const COLORS: { id: ColorChoice; label: string }[] = [
-  { id: 'white', label: 'White' },
-  { id: 'black', label: 'Black' },
-  { id: 'random', label: 'Random' },
+  { id: 'white', label: 'الأبيض' },
+  { id: 'black', label: 'الأسود' },
+  { id: 'random', label: 'عشوائي' },
 ];
 
 const FROMS: { id: PlayFrom; label: string }[] = [
-  { id: 'start', label: 'Start position' },
-  { id: 'current', label: 'Current position' },
+  { id: 'start', label: 'الوضعية الابتدائية' },
+  { id: 'current', label: 'الوضعية الحالية' },
 ];
 
-const colorName = (c: Orientation) => (c === 'white' ? 'White' : 'Black');
+const colorName = (c: Orientation) => (c === 'white' ? 'الأبيض' : 'الأسود');
 
 function verdict(result: GameResult | undefined, player: Orientation, reason?: EndReason): string {
-  if (!result) return 'Game aborted';
+  if (!result) return 'تم إلغاء المباراة';
   if (reason === 'timeout') {
     const won = (result === '1-0') === (player === 'white');
-    return won ? 'Engine lost on time' : 'You lost on time';
+    return won ? 'انتهى وقت المحرك' : 'انتهى وقتك';
   }
-  if (result === '½-½') return 'Draw';
+  if (result === '½-½') return 'تعادل';
   const won = (result === '1-0') === (player === 'white');
-  return won ? 'You won' : 'You lost';
+  return won ? 'فزت' : 'خسرت';
 }
 
 const NO_CLOCK = 'none';
@@ -179,10 +179,10 @@ const summaryOf = (playerColor: Orientation, setup: PlaySetup): string => {
   return [
     colorName(playerColor),
     opponent.label,
-    setup.timeControl ? timeControlLabel(setup.timeControl) : 'No clock',
+    setup.timeControl ? timeControlLabel(setup.timeControl) : 'دون ساعة',
     opponent.human
-      ? 'human-like'
-      : `${setup.timeControl ? 'up to ' : ''}${MOVE_TIMES.find((t) => t.ms === setup.moveTime)?.label ?? ''}`,
+      ? 'بأسلوب بشري'
+      : `${setup.timeControl ? 'حتى ' : ''}${MOVE_TIMES.find((t) => t.ms === setup.moveTime)?.label ?? ''}`,
   ].join(' · ');
 };
 
