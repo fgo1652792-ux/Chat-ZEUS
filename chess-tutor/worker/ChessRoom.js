@@ -39,7 +39,7 @@ export class ChessRoom extends DurableObject {
       if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"WebSocket upgrade مطلوب."},400);
       const name=cleanName(url.searchParams.get("name"));
       const token=url.searchParams.get("token")||"";
-      const seat=this.assignSeat(name,token);
+      const seat=this.assignSeat(name,token,url.searchParams.get("color"));
       const pair=new WebSocketPair();
       const [client,server]=Object.values(pair);
       this.ctx.acceptWebSocket(server);
@@ -57,7 +57,7 @@ export class ChessRoom extends DurableObject {
     return json({error:"مسار غير معروف."},404);
   }
 
-  assignSeat(name,token){
+  assignSeat(name,token,desiredColor){
     for(const color of ["white","black"]){
       const player=this.room.players[color];
       if(player&&token&&player.token===token){
@@ -65,7 +65,8 @@ export class ChessRoom extends DurableObject {
         return {role:"player",color,token};
       }
     }
-    for(const color of ["white","black"]){
+    const order=desiredColor==="white"?["white","black"]:desiredColor==="black"?["black","white"]:["white","black"];
+    for(const color of order){
       if(!this.room.players[color]){
         const newToken=crypto.randomUUID();
         this.room.players[color]={name,token:newToken,connected:true,joinedAt:Date.now()};
