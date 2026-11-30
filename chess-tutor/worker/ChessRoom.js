@@ -1,0 +1,212 @@
+import { DurableObject } from "cloudflare:workers";
+import { Chess } from "chess.js";
+
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+const cleanName=(value)=>String(value||"لاعب").replace(/[<>]/g,"").trim().slice(0,24)||"لاعب";
+const turnColor=(fen)=>String(fen).split(" ")[1]==="b"?"black":"white";
+const other=(color)=>color==="white"?"black":"white";
+
+export class ChessRoom extends DurableObject {
+  constructor(ctx,env){
+    super(ctx,env);
+    this.room=null;
+    this.ready=ctx.blockConcurrencyWhile(async()=>{this.room=await ctx.storage.get("room")||null;});
+  }
+
+  async fetch(request){
+    await this.ready;
+    const url=new URL(request.url);
+    if(url.pathname.endsWith("/init")&&request.method==="POST"){
+      if(!this.room){
+        const body=await request.json().catch(()=>({}));
+        const baseMs=Math.max(0,Math.min(7200,Number(body.baseSeconds??600)))*1000;
+        const incrementMs=Math.max(0,Math.min(60,Number(body.incrementSeconds??0)))*1000;
+        const game=new Chess();
+        this.room={
+          id:String(body.roomId||crypto.randomUUID().slice(0,8).toUpperCase()),
+          createdAt:Date.now(),status:"waiting",fen:game.fen(),pgn:"",
+          players:{white:null,black:null},baseMs,incrementMs,
+          clocks:{whiteMs:baseMs,blackMs:baseMs,lastTickAt:null},
+          result:null,drawOffer:null,chat:[],lastMove:null
+        };
+        await this.save();
+      }
+      return json(this.snapshot());
+    }
+    if(!this.room)return json({error:"الغرفة غير موجودة."},404);
+    if(url.pathname.endsWith("/state")&&request.method==="GET")return json(this.snapshot());
+    if(url.pathname.endsWith("/ws")){
+      if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"WebSocket upgrade مطلوب."},400);
+      const name=cleanName(url.searchParams.get("name"));
+      const token=url.searchParams.get("token")||"";
+      const seat=this.assignSeat(name,token);
+      const pair=new WebSocketPair();
+      const [client,server]=Object.values(pair);
+      this.ctx.acceptWebSocket(server);
+      server.serializeAttachment({role:seat.role,color:seat.color,token:seat.token,name});
+      if(this.room.status==="waiting"&&this.room.players.white&&this.room.players.black){
+        this.room.status="playing";
+        this.room.clocks.lastTickAt=Date.now();
+        if(this.room.baseMs>0)await this.ctx.storage.setAlarm(Date.now()+this.room.clocks.whiteMs);
+      }
+      await this.save();
+      server.send(JSON.stringify({type:"welcome",role:seat.role,color:seat.color,token:seat.token,state:this.snapshot()}));
+      this.broadcast({type:"state",state:this.snapshot()});
+      return new Response(null,{status:101,webSocket:client});
+    }
+    return json({error:"مسار غير معروف."},404);
+  }
+
+  assignSeat(name,token){
+    for(const color of ["white","black"]){
+      const player=this.room.players[color];
+      if(player&&token&&player.token===token){
+        player.name=name||player.name;player.connected=true;
+        return {role:"player",color,token};
+      }
+    }
+    for(const color of ["white","black"]){
+      if(!this.room.players[color]){
+        const newToken=crypto.randomUUID();
+        this.room.players[color]={name,token:newToken,connected:true,joinedAt:Date.now()};
+        return {role:"player",color,token:newToken};
+      }
+    }
+    return {role:"spectator",color:null,token:""};
+  }
+
+  snapshot(){
+    const room=this.room;
+    const clocks={whiteMs:room.clocks.whiteMs,blackMs:room.clocks.blackMs};
+    if(room.status==="playing"&&room.baseMs>0&&room.clocks.lastTickAt){
+      const elapsed=Math.max(0,Date.now()-room.clocks.lastTickAt);
+      const side=turnColor(room.fen);
+      clocks[side+"Ms"]=Math.max(0,clocks[side+"Ms"]-elapsed);
+    }
+    return {
+      roomId:room.id,status:room.status,fen:room.fen,pgn:room.pgn,
+      players:{
+        white:room.players.white?{name:room.players.white.name,connected:room.players.white.connected}:null,
+        black:room.players.black?{name:room.players.black.name,connected:room.players.black.connected}:null
+      },
+      clocks,baseMs:room.baseMs,incrementMs:room.incrementMs,
+      result:room.result,drawOffer:room.drawOffer,chat:room.chat,lastMove:room.lastMove,
+      turn:turnColor(room.fen),moves:room.pgn?new Chess().loadPgn(room.pgn):0
+    };
+  }
+
+  async save(){await this.ctx.storage.put("room",this.room);}
+  send(ws,data){try{if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data));}catch{}}
+  broadcast(data){for(const ws of this.ctx.getWebSockets())this.send(ws,data);}
+  error(ws,message){this.send(ws,{type:"error",message});}
+
+  async webSocketMessage(ws,message){
+    await this.ready;
+    if(!this.room)return;
+    let data;
+    try{data=JSON.parse(typeof message==="string"?message:new TextDecoder().decode(message));}
+    catch{return this.error(ws,"رسالة غير صالحة.");}
+    const attachment=ws.deserializeAttachment()||{role:"spectator"};
+    const role=attachment.role;
+    if(data.type==="ping"){this.send(ws,{type:"pong",at:Date.now()});return;}
+    if(data.type==="chat"){
+      const text=String(data.text||"").trim().slice(0,300);
+      if(text){this.room.chat.push({name:attachment.name||"لاعب",text,at:Date.now()});this.room.chat=this.room.chat.slice(-40);await this.save();this.broadcast({type:"chat",message:this.room.chat[this.room.chat.length-1]});}
+      return;
+    }
+    if(role!=="player"||!attachment.color)return this.error(ws,"المشاهد لا يستطيع تحريك القطع.");
+    const color=attachment.color;
+    if(data.type==="move"){
+      if(this.room.status!=="playing")return this.error(ws,"المباراة ليست في حالة لعب.");
+      if(turnColor(this.room.fen)!==color)return this.error(ws,"ليس دورك الآن.");
+      const now=Date.now();
+      if(this.room.baseMs>0&&this.room.clocks.lastTickAt){
+        const elapsed=Math.max(0,now-this.room.clocks.lastTickAt);
+        this.room.clocks[color+"Ms"]-=elapsed;
+        if(this.room.clocks[color+"Ms"]<=0){
+          this.room.clocks[color+"Ms"]=0;this.room.status="finished";
+          this.room.result={winner:other(color),reason:"time"};this.room.clocks.lastTickAt=null;
+          await this.save();this.broadcast({type:"state",state:this.snapshot()});return;
+        }
+      }
+      const game=new Chess();
+      try{if(this.room.pgn)game.loadPgn(this.room.pgn);else game.load(this.room.fen);}
+      catch{return this.error(ws,"تعذّرت استعادة وضعية المباراة.");}
+      let move;
+      try{move=game.move({from:data.from,to:data.to,promotion:data.promotion||"q"});}
+      catch{return this.error(ws,"النقلة غير قانونية.");}
+      if(!move)return this.error(ws,"النقلة غير قانونية.");
+      this.room.fen=game.fen();this.room.pgn=game.pgn();
+      this.room.lastMove={from:move.from,to:move.to,san:move.san,color};
+      if(this.room.baseMs>0){
+        this.room.clocks[color+"Ms"]+=this.room.incrementMs;
+        this.room.clocks.lastTickAt=now;
+      }
+      if(game.isGameOver()){
+        this.room.status="finished";this.room.clocks.lastTickAt=null;
+        this.room.result=game.isCheckmate()?{winner:color,reason:"checkmate"}:{winner:null,reason:"draw"};
+        await this.ctx.storage.deleteAlarm();
+      }else if(this.room.baseMs>0){
+        const next=other(color);
+        await this.ctx.storage.setAlarm(now+this.room.clocks[next+"Ms"]);
+      }
+      await this.save();this.broadcast({type:"state",state:this.snapshot()});return;
+    }
+    if(data.type==="draw_offer"){
+      if(this.room.status!=="playing")return;
+      this.room.drawOffer=color;await this.save();this.broadcast({type:"state",state:this.snapshot()});return;
+    }
+    if(data.type==="draw_accept"){
+      if(this.room.status==="playing"&&this.room.drawOffer&&this.room.drawOffer!==color){
+        this.room.status="finished";this.room.result={winner:null,reason:"draw-agreement"};
+        this.room.clocks.lastTickAt=null;await this.ctx.storage.deleteAlarm();await this.save();
+        this.broadcast({type:"state",state:this.snapshot()});
+      }return;
+    }
+    if(data.type==="resign"){
+      if(this.room.status==="playing"){
+        this.room.status="finished";this.room.result={winner:other(color),reason:"resignation"};
+        this.room.clocks.lastTickAt=null;await this.ctx.storage.deleteAlarm();await this.save();
+        this.broadcast({type:"state",state:this.snapshot()});
+      }return;
+    }
+    if(data.type==="abort"){
+      if(this.room.status==="playing"&&!this.room.pgn){
+        this.room.status="finished";this.room.result={winner:null,reason:"aborted"};
+        this.room.clocks.lastTickAt=null;await this.ctx.storage.deleteAlarm();await this.save();
+        this.broadcast({type:"state",state:this.snapshot()});
+      }return;
+    }
+    return this.error(ws,"أمر غير معروف.");
+  }
+
+  async webSocketClose(ws){
+    await this.ready;
+    const a=ws.deserializeAttachment();
+    if(a?.role==="player"&&a.color&&this.room?.players[a.color]){
+      this.room.players[a.color].connected=false;
+      await this.save();this.broadcast({type:"state",state:this.snapshot()});
+    }
+  }
+
+  async webSocketError(ws,error){
+    try{ws.close(1011,"WebSocket error");}catch{}
+  }
+
+  async alarm(){
+    await this.ready;
+    if(!this.room||this.room.status!=="playing"||this.room.baseMs<=0||!this.room.clocks.lastTickAt)return;
+    const color=turnColor(this.room.fen);
+    const elapsed=Math.max(0,Date.now()-this.room.clocks.lastTickAt);
+    this.room.clocks[color+"Ms"]-=elapsed;
+    this.room.clocks.lastTickAt=null;
+    if(this.room.clocks[color+"Ms"]<=0){
+      this.room.clocks[color+"Ms"]=0;this.room.status="finished";
+      this.room.result={winner:other(color),reason:"time"};
+      await this.save();this.broadcast({type:"state",state:this.snapshot()});return;
+    }
+    this.room.clocks.lastTickAt=Date.now();
+    await this.save();
+    await this.ctx.storage.setAlarm(Date.now()+this.room.clocks[color+"Ms"]);
+  }
+}
