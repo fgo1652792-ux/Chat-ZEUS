@@ -9,10 +9,10 @@ import { RookPackCard } from './RookPackCard';
 import styles from './EndgamesPanel.module.css';
 
 const MARK_TEXT: Record<LessonMark, string> = {
-  new: 'new',
-  done: '✓ done',
-  due: 'due',
-  tried: 'tried',
+  new: 'جديد',
+  done: '✓ مكتمل',
+  due: 'مستحق',
+  tried: 'تمت المحاولة',
 };
 
 const MARK_CLASS: Record<LessonMark, string | undefined> = {
@@ -22,7 +22,7 @@ const MARK_CLASS: Record<LessonMark, string | undefined> = {
   tried: styles.markNew,
 };
 
-const GOAL_TEXT = { win: 'win', draw: 'draw' } as const;
+const GOAL_TEXT = { win: 'فوز', draw: 'تعادل' } as const;
 
 /** The course grouped by `LESSON_GROUPS`, with done/due marks and "Train due". */
 function CourseList() {
@@ -109,7 +109,7 @@ function CourseList() {
               {list.map((l) => {
                 const mark = lessonMark(progress, l.id, now);
                 const markText =
-                  mark === 'due' && progress.lessons[l.id]?.done ? '✓ due' : MARK_TEXT[mark];
+                  mark === 'مستحق' && progress.lessons[l.id]?.done ? '✓ due' : MARK_TEXT[mark];
                 return (
                   <li key={l.id}>
                     <button
@@ -125,7 +125,7 @@ function CourseList() {
                         {l.advanced && <span className={styles.tag}> · advanced</span>}
                       </span>
                       <span className={styles.tag}>
-                        {l.userSide === 'white' ? 'White' : 'Black'} to {GOAL_TEXT[l.goal]}
+                        {l.userSide === 'white' ? 'الأبيض' : 'الأسود'} to {GOAL_TEXT[l.goal]}
                       </span>
                       <span className={MARK_CLASS[mark]}>{markText}</span>
                     </button>
