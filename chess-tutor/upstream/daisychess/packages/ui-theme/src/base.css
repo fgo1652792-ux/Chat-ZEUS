@@ -26,6 +26,12 @@
 :root {
   --bg: #050505;
   --surface: rgba(20, 20, 20, 0.78);
+  --header-bg: rgba(11, 11, 11, 0.88);
+  --sidebar-bg: rgba(16, 16, 16, 0.82);
+  --icon-color: #ffffff;
+  --header-bg: rgba(11, 11, 11, 0.88);
+  --sidebar-bg: rgba(16, 16, 16, 0.82);
+  --icon-color: #ffffff;
   --surface-2: rgba(255, 255, 255, 0.08);
   --border: rgba(255, 255, 255, 0.13);
   --border-strong: rgba(255, 255, 255, 0.25);
@@ -87,6 +93,9 @@
 :root[data-theme='light'] {
   --bg: #f2f2f2;
   --surface: rgba(255, 255, 255, 0.94);
+  --header-bg: rgba(255,255,255,.96);
+  --sidebar-bg: rgba(248,248,248,.96);
+  --icon-color: #202020;
   --surface-2: #e9e9e9;
   --border: #d7d7d7;
   --border-strong: #bcbcbc;
@@ -119,6 +128,7 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   direction: rtl;
+  direction: rtl;
   line-height: 1.4;
   font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
@@ -134,3 +144,5 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+svg{color:var(--icon-color,var(--text))}
