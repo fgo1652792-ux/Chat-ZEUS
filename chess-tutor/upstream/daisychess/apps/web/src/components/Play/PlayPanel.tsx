@@ -122,7 +122,7 @@ export function TimeControlField({
   return (
     <>
       <label className={styles.field}>
-        <span>Time control</span>
+        <span>وقت المباراة</span>
         <select
           value={selected}
           onChange={(e) => {
@@ -145,14 +145,14 @@ export function TimeControlField({
               ))}
             </optgroup>
           ))}
-          <option value={CUSTOM}>Custom…</option>
-          <option value={NO_CLOCK}>No clock</option>
+          <option value={CUSTOM}>مخصص…</option>
+          <option value={NO_CLOCK}>دون ساعة</option>
         </select>
       </label>
       {selected === CUSTOM && (
         <div className={styles.custom}>
           <NumberField
-            label="Minutes"
+            label="الدقائق"
             value={minutes}
             min={CUSTOM_MINUTES.min}
             max={CUSTOM_MINUTES.max}
@@ -160,7 +160,7 @@ export function TimeControlField({
             onCommit={(m) => onChange(customSetting(m, increment))}
           />
           <NumberField
-            label="Increment (s)"
+            label="إضافة (ثوانٍ)"
             value={increment}
             min={CUSTOM_INCREMENT.min}
             max={CUSTOM_INCREMENT.max}
@@ -215,14 +215,14 @@ export function PlayPanel() {
     return (
       <form
         className={styles.panel}
-        aria-label="New game against the engine"
+        aria-label="مباراة جديدة ضد المحرك"
         onSubmit={(e) => {
           e.preventDefault();
           play.start();
         }}
       >
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>Your colour</legend>
+          <legend className={styles.legend}>لون قطعك</legend>
           <div className={styles.segmented}>
             {COLORS.map((c) => (
               <label key={c.id} className={styles.segment}>
@@ -239,7 +239,7 @@ export function PlayPanel() {
           </div>
         </fieldset>
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>Start from</legend>
+          <legend className={styles.legend}>ابدأ من</legend>
           <div className={styles.segmented}>
             {FROMS.map((f) => (
               <label key={f.id} className={styles.segment}>
@@ -257,25 +257,25 @@ export function PlayPanel() {
           </div>
           {!hasPosition && (
             <p className={styles.note}>
-              Play or load some moves first to continue from the current position.
+              العب أو حمّل بعض النقلات أولاً للمتابعة من الوضعية الحالية.
             </p>
           )}
         </fieldset>
         <label className={styles.field}>
-          <span>Strength</span>
+          <span>قوة المحرك</span>
           <select
             value={setup.strength}
             onChange={(e) => play.setSetup({ strength: e.target.value })}
             aria-describedby={humanNote ? `${id}-human` : undefined}
           >
-            <optgroup label="Stockfish (browser)">
+            <optgroup label="Stockfish (محرك محلي)">
               {STRENGTH_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
                 </option>
               ))}
             </optgroup>
-            <optgroup label="Human-like (server)">
+            <optgroup label="خصم بأسلوب بشري (خادم)">
               {HUMAN_PRESETS.map((p) => {
                 const reason = levelReason(p.id);
                 return (
@@ -286,7 +286,7 @@ export function PlayPanel() {
                     disabled={reason !== undefined && p.id !== setup.strength}
                     title={reason}
                   >
-                    {reason ? `${p.label} (unavailable)` : p.label}
+                    {reason ? `${p.label} (غير متاح)` : p.label}
                   </option>
                 );
               })}
@@ -299,7 +299,7 @@ export function PlayPanel() {
             id={`${id}-human`}
             data-testid="maia-unavailable"
           >
-            Human-like (Maia): {humanNote}
+            خصم بأسلوب بشري (Maia): {humanNote}
           </p>
         )}
         {humanNote && isAuthText(humanNote) && <OpenSettingsButton className={styles.settingsLink} />}
@@ -310,18 +310,18 @@ export function PlayPanel() {
               checked={setup.varyMoves !== false}
               onChange={(e) => play.setSetup({ varyMoves: e.target.checked })}
             />
-            <span>Vary moves</span>
+            <span>تنويع النقلات</span>
           </label>
         ) : (
           <label className={styles.field}>
-            <span>Thinking time</span>
+            <span>زمن التفكير</span>
             <select
               value={setup.moveTime}
               onChange={(e) => play.setSetup({ moveTime: Number(e.target.value) })}
             >
               {MOVE_TIMES.map((t) => (
                 <option key={t.ms} value={t.ms}>
-                  {t.label} per move
+                  {t.label} لكل نقلة
                 </option>
               ))}
             </select>
@@ -333,26 +333,26 @@ export function PlayPanel() {
         />
         {opponent.human && (
           <p className={styles.note}>
-            {opponent.label} plays the moves lichess players of that rating typically play (Maia, on
-            the engine server). With &quot;Vary moves&quot; it does not always pick its most likely
-            move.
+            {opponent.label} يلعب نقلات مشابهة لما يختاره لاعبو Lichess بهذا التصنيف (Maia، على
+            خادم المحرك). عند تفعيل &quot;تنويع النقلات&quot; لا يختار دائماً النقلة الأكثر احتمالاً
+            .
           </p>
         )}
         <p className={styles.note}>
-          Live analysis is paused during the game and resumes afterwards.
+          يتوقف التحليل المباشر أثناء المباراة ويُستأنف بعدها.
           {setup.timeControl && !opponent.human
-            ? ' With a clock the engine thinks at most the chosen time, less when its time runs low.'
+            ? ' عند استخدام الساعة، لا يتجاوز تفكير المحرك الزمن المحدد، ويقل عندما ينخفض رصيده.'
             : ''}
         </p>
         {(lock === 'live' || lock === 'room') && (
           <p className={styles.error} id={`${id}-locked`}>
-            {lock === 'live' ? 'A live game is running.' : 'A game against a friend is running.'}{' '}
+            {lock === 'live' ? 'هناك مباراة مباشرة جارية.' : 'هناك مباراة مع صديق جارية.'}{' '}
             {lockText(lock)}
           </p>
         )}
         {blocked && !play.message && (
           <p className={styles.error} data-testid="play-engine-unavailable">
-            The engine cannot play in this browser: {blocked}.
+            لا يستطيع المحرك اللعب في هذا المتصفح: {blocked}.
           </p>
         )}
         {play.message && <p className={styles.error}>{play.message}</p>}
@@ -362,7 +362,7 @@ export function PlayPanel() {
           disabled={lock === 'live' || lock === 'room' || blocked !== undefined}
           aria-describedby={lock === 'live' || lock === 'room' ? `${id}-locked` : undefined}
         >
-          Start
+          ابدأ
         </button>
         {hasMoves && (
           <button
@@ -370,7 +370,7 @@ export function PlayPanel() {
             disabled={lock === 'live' || lock === 'room' || blocked !== undefined}
             onClick={() => play.start({ from: 'current' })}
           >
-            Play from here
+            العب من هنا
           </button>
         )}
       </form>
@@ -381,10 +381,10 @@ export function PlayPanel() {
     const status = play.thinking
       ? opponent.human
         ? `${opponent.label} thinking…`
-        : 'Engine thinking…'
+        : 'المحرك يفكر…'
       : atTip
-        ? 'Your move'
-        : 'Your move (go to the last move to play)';
+        ? 'دورك'
+        : 'دورك (انتقل إلى آخر نقلة لتتمكن من اللعب)';
     return (
       <div className={styles.panel}>
         <p className={styles.meta}>{summary}</p>
@@ -399,13 +399,13 @@ export function PlayPanel() {
         {/* On phones the game controls are in the action bar under the board (M29-6). */}
         <div className={styles.row} data-phone-bar>
           <button type="button" onClick={play.takeBack} disabled={play.thinking || plies === 0}>
-            Take back
+            تراجع عن النقلة
           </button>
           <button type="button" onClick={play.resign}>
-            Resign
+            استسلام
           </button>
           <button type="button" onClick={play.stop}>
-            Stop
+            إيقاف
           </button>
         </div>
       </div>
@@ -440,25 +440,25 @@ export function PlayPanel() {
             disabled={unavailable !== undefined}
             onClick={() => play.start({ from: 'current', strength: DEFAULT_STRENGTH })}
           >
-            Continue vs Stockfish
+            تابع ضد Stockfish
           </button>
         </div>
       )}
       <div className={styles.row}>
         {/* data-phone-bar: on phones these are in the action bar under the board (M29-6). */}
         <button type="button" className={styles.primary} onClick={play.rematch} data-phone-bar>
-          Rematch
+          إعادة المباراة
         </button>
         <button type="button" onClick={() => void reviewThisGame(setTab)} data-phone-bar>
-          Review this game
+          مراجعة هذه المباراة
         </button>
         {hasMoves && (
           <button type="button" onClick={() => play.start({ from: 'current' })}>
-            Play from here
+            العب من هنا
           </button>
         )}
         <button type="button" onClick={play.stop} data-phone-bar>
-          New setup
+          إعداد مباراة جديدة
         </button>
       </div>
     </div>
