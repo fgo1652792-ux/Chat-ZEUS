@@ -246,14 +246,14 @@ export function ImportPanel({ onLoaded }: Props) {
         <div className={styles.row}>
           <input
             className={styles.input}
-            aria-label="Position to import"
-            placeholder="Paste FEN"
+            aria-label="الوضعية المراد استيرادها"
+            placeholder="ألصق FEN"
             value={fen}
             onChange={(e) => setFen(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && submitFen()}
           />
           <button type="button" onClick={submitFen}>
-            Load
+            تحميل
           </button>
         </div>
         {fenError && (
@@ -266,15 +266,15 @@ export function ImportPanel({ onLoaded }: Props) {
       <div className={styles.group}>
         <textarea
           className={styles.textarea}
-          aria-label="PGN text"
-          placeholder="Paste PGN"
+          aria-label="نص PGN"
+          placeholder="ألصق PGN"
           rows={6}
           value={pgn}
           onChange={(e) => setPgn(e.target.value)}
         />
         <div className={styles.row}>
           <button type="button" onClick={() => submitText(pgn)}>
-            Load PGN
+            تحميل PGN
           </button>
         </div>
         <label
@@ -286,11 +286,11 @@ export function ImportPanel({ onLoaded }: Props) {
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
         >
-          Drop a .pgn file here or click to choose
+          اسحب ملف .pgn إلى هنا أو اضغط لاختياره
           <input
             type="file"
             accept=".pgn"
-            aria-label="PGN file"
+            aria-label="ملف PGN"
             className={styles.file}
             onChange={onFile}
           />
@@ -299,7 +299,7 @@ export function ImportPanel({ onLoaded }: Props) {
           <div className={styles.row}>
             <select
               className={styles.input}
-              aria-label="Game"
+              aria-label="المباراة"
               value={selected}
               onChange={(e) => setSelected(Number(e.target.value))}
             >
@@ -310,7 +310,7 @@ export function ImportPanel({ onLoaded }: Props) {
               ))}
             </select>
             <button type="button" onClick={() => loadOne(games[selected] as string)}>
-              Open game
+              افتح المباراة
             </button>
           </div>
         )}
@@ -323,9 +323,9 @@ export function ImportPanel({ onLoaded }: Props) {
 
       <section className={styles.group} aria-labelledby="online-heading">
         <h3 id="online-heading" className={styles.heading}>
-          Online games
+          مباريات الإنترنت
         </h3>
-        <div role="radiogroup" aria-label="Site" className={styles.sites}>
+        <div role="radiogroup" aria-label="الموقع" className={styles.sites}>
           {SITES.map((s) => (
             <label key={s} className={styles.site}>
               <input
@@ -342,8 +342,8 @@ export function ImportPanel({ onLoaded }: Props) {
         <div className={styles.row}>
           <input
             className={styles.input}
-            aria-label="Username"
-            placeholder={`${SITE_LABEL[site]} username`}
+            aria-label="اسم المستخدم"
+            placeholder={`${SITE_LABEL[site]} اسم المستخدم`}
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
@@ -352,7 +352,7 @@ export function ImportPanel({ onLoaded }: Props) {
             onKeyDown={(e) => e.key === 'Enter' && !fetching && void fetchGames()}
           />
           <button type="button" disabled={fetching} onClick={() => void fetchGames()}>
-            Fetch games
+            جلب المباريات
           </button>
         </div>
         {me && (
@@ -360,20 +360,20 @@ export function ImportPanel({ onLoaded }: Props) {
             <button
               type="button"
               disabled={fetching}
-              title={`Your recent lichess games as ${me}, fetched with your lichess login`}
+              title={`مبارياتك الأخيرة في Lichess باسم ${me}، باستخدام تسجيل دخولك`}
               onClick={() => {
                 if (site !== 'lichess') chooseSite('lichess');
                 setUsers((u) => ({ ...u, lichess: me }));
                 void fetchGames('lichess', me, true);
               }}
             >
-              My games
+              مبارياتي
             </button>
           </div>
         )}
         {fetching && (
           <p className={styles.status} role="status">
-            Loading games…
+            جارٍ تحميل المباريات…
           </p>
         )}
         {onlineError && (
@@ -386,9 +386,9 @@ export function ImportPanel({ onLoaded }: Props) {
             {onlineOk}
           </p>
         )}
-        {online && online.length === 0 && <p className={styles.status}>No games found.</p>}
+        {online && online.length === 0 && <p className={styles.status}>لم يتم العثور على مباريات.</p>}
         {online && online.length > 0 && (
-          <ul className={styles.games} aria-label="Recent games">
+          <ul className={styles.games} aria-label="المباريات الأخيرة">
             {online.map((g) => {
               const meWhite = same(g.white.name, fetchedFor);
               const meBlack = same(g.black.name, fetchedFor);
@@ -404,12 +404,12 @@ export function ImportPanel({ onLoaded }: Props) {
                     <span className={styles.players}>
                       <span className={meWhite ? styles.me : undefined}>
                         {playerLabel(g.white)}
-                        {meWhite && <span className={styles.sr}> (you, White)</span>}
+                        {meWhite && <span className={styles.sr}> (أنت، الأبيض)</span>}
                       </span>
                       {' – '}
                       <span className={meBlack ? styles.me : undefined}>
                         {playerLabel(g.black)}
-                        {meBlack && <span className={styles.sr}> (you, Black)</span>}
+                        {meBlack && <span className={styles.sr}> (أنت، الأسود)</span>}
                       </span>
                     </span>
                     <span className={styles.meta}>
@@ -430,7 +430,7 @@ export function ImportPanel({ onLoaded }: Props) {
               disabled={fetching || loadingId !== ''}
               onClick={() => void loadMore()}
             >
-              Load more
+              تحميل المزيد
             </button>
           </div>
         )}
