@@ -9,26 +9,26 @@ import { usePuzzleActions } from './usePuzzleActions';
 import styles from './PuzzlesPanel.module.css';
 
 const DIFFICULTIES: { id: Difficulty; label: string }[] = [
-  { id: 'easier', label: 'Easier' },
-  { id: 'normal', label: 'Normal' },
-  { id: 'harder', label: 'Harder' },
+  { id: 'easier', label: 'أسهل' },
+  { id: 'normal', label: 'عادي' },
+  { id: 'harder', label: 'أصعب' },
 ];
 
-export const HINT_TITLE = 'Highlights the piece to move. A hint counts as a miss for the rating.';
+export const HINT_TITLE = 'يضيء القطعة التي ينبغي تحريكها. ويُحتسب التلميح كمحاولة خاطئة في التصنيف.';
 
-const sideName = (side: 'white' | 'black'): string => (side === 'white' ? 'White' : 'Black');
+const sideName = (side: 'white' | 'black'): string => (side === 'white' ? 'الأبيض' : 'الأسود');
 
 /** The status line for the current state (read out by screen readers). */
 export function statusLine(s: Pick<PuzzleState, 'status' | 'solver' | 'message'>): string {
   const sol: SolverState | undefined = s.solver;
-  if (s.status === 'loading') return 'Loading a puzzle…';
-  if (s.status === 'empty') return s.message ?? 'No puzzle available.';
+  if (s.status === 'loading') return 'جارٍ تحميل اللغز…';
+  if (s.status === 'empty') return s.message ?? 'لا يتوفر لغز.';
   if ((s.status === 'idle' || s.status === 'done') && sol?.phase === 'complete') {
-    if (sol.outcome === 'shown') return 'Solution shown. Not solved.';
-    return sol.result === 'solved' ? 'Solved!' : 'Solved, but counted as a miss.';
+    if (sol.outcome === 'shown') return 'تم عرض الحل دون حل اللغز.';
+    return sol.result === 'solved' ? 'تم الحل!' : 'تم الحل، لكن احتُسبت كمحاولة خاطئة.';
   }
   if (s.status !== 'running' || !sol) {
-    return s.message ?? 'Press “Next puzzle” to start.';
+    return s.message ?? 'اضغط «اللغز التالي» للبدء.';
   }
   const you = sideName(sol.userColor);
   switch (sol.phase) {
@@ -40,13 +40,13 @@ export function statusLine(s: Pick<PuzzleState, 'status' | 'solver' | 'message'>
         ? `Correct! Find the next move for ${you}.`
         : `Your turn: find the best move for ${you}.`;
     case 'opponent':
-      return 'Correct!';
+      return 'صحيح!';
     case 'wrong':
       return "That's not the move. Try again.";
     case 'showing':
-      return 'Showing the solution…';
+      return 'جارٍ عرض الحل…';
     case 'complete':
-      return 'Solved!';
+      return 'تم الحل!';
   }
 }
 
@@ -174,7 +174,7 @@ function SolverPanel() {
 
       {puzzle && (
         <p className={styles.meta} data-testid="puzzle-meta">
-          {puzzle.source === 'lichess' ? `Puzzle ${puzzle.id}` : 'Puzzle from your game'}
+          {puzzle.source === 'lichess' ? `Puzzle ${puzzle.id}` : 'لغز من مباراتك'}
           {finished && puzzle.rating !== undefined && ` · rated ${puzzle.rating}`}
           {!rated && ' · unrated'}
           {finished && puzzle.game && (
