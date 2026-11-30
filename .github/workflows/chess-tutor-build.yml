@@ -35,7 +35,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist/
+          git add -f dist/
           git diff --cached --quiet || (git commit -m "Build chess tutor site and MCP worker" && git push)
       - uses: actions/upload-artifact@v4
         with:
