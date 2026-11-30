@@ -66,7 +66,7 @@ export function AIChatPanel(){
         <label>المزود<select value={provider} onChange={e=>chooseProvider(e.target.value as ProviderName)}>{PROVIDERS.map(p=><option key={p} value={p}>{p}</option>)}</select></label>
         <label>Base URL<input value={base} onChange={e=>setBase(e.target.value)} placeholder="https://api.example.com/v1"/></label>
         <label>مفتاح API<input type="password" value={key} onChange={e=>setKey(e.target.value)} placeholder="أدخل المفتاح"/></label>
-        <label>النموذج<div className={styles.modelRow}><select value={model} onChange={e=>setModel(e.target.value)}>{(models.length?models:DEFAULT_MODELS[provider]||[]).map(m=><option key={m} value={m}>{m}</option>)}</select><button type="button" onClick={refreshModels} disabled={!key||loadingModels}>{loadingModels?'...':'اكتشاف'}</button></div></label>
+        <label>النموذج<div className={styles.modelRow}><select value={model} onChange={e=>setModel(e.target.value)}>{(models.length?models:DEFAULT_MODELS[provider]||[]).map(m=><option key={m} value={m}>{m}{m.toLowerCase().includes(':free') ? ' · مجاني' : ''}</option>)}</select><button type="button" onClick={refreshModels} disabled={!key||loadingModels}>{loadingModels?'...':'اكتشاف'}</button></div></label>
       </div>
       <label className={styles.remember}><input type="checkbox" checked={saveKey} onChange={e=>setSaveKey(e.target.checked)}/> احفظ المفتاح على هذا الجهاز</label>
       {notice&&<p className={styles.notice} role="status">{notice}</p>}
