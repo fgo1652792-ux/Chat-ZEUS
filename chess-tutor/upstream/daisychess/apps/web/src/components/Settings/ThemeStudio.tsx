@@ -11,6 +11,7 @@ const PRESETS:Record<string,Theme>={
 };
 const KEY='zeus.theme.tokens';
 function load():Theme{try{return {...DEFAULT,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch{return DEFAULT;}}
+function contrast(hex:string){const h=hex.replace('#','');const n=parseInt(h,16);const r=((n>>16)&255)/255,g=((n>>8)&255)/255,b=(n&255)/255;const linear=(v:number)=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);return .2126*linear(r)+.7152*linear(g)+.0722*linear(b)>.48?'#050505':'#ffffff';}
 function rgba(hex:string,alpha:number){const h=hex.replace('#','');const n=parseInt(h,16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+alpha+')';}
 function apply(t:Theme){
  const root=document.documentElement;
@@ -26,7 +27,7 @@ function apply(t:Theme){
  root.style.setProperty('--text-muted',t.muted);
  root.style.setProperty('--accent',t.accent);
  root.style.setProperty('--icon-color',t.icon);
- root.style.setProperty('--accent-contrast',t.bg==='#e9e7e1'?'#fff':'#050505');
+ root.style.setProperty('--accent-contrast',contrast(t.accent));
  root.style.setProperty('--accent-ink',t.accent);
  root.style.setProperty('--accent-soft',rgba(t.accent,.12));
  root.style.setProperty('--focus',t.accent);
