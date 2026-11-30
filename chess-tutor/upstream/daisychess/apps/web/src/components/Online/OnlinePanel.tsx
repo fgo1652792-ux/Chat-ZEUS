@@ -56,7 +56,8 @@ export function OnlinePanel(){
  function searchRandom(){
   if(searching)return;
   saveApi();
-  const base=(apiBase.trim()||window.location.origin).replace(/\/+$/,'');
+  let base=apiBase.trim()||window.location.origin;
+  while(base.endsWith('/'))base=base.slice(0,-1);
   const wsBase=base.replace(/^http:/,'ws:').replace(/^https:/,'wss:');
   const query=new URLSearchParams({name,baseSeconds:String(baseSeconds),incrementSeconds:String(incrementSeconds)});
   const ws=new WebSocket(wsBase+'/api/matchmaking/ws?'+query.toString());
