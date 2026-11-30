@@ -34,7 +34,7 @@ export function CommunityPanel(){
  useEffect(()=>{void refresh().catch(e=>setNotice(e instanceof Error?e.message:'تعذّر تحميل المجتمع.'));},[]);
  async function createTournament(){
   if(!tournamentTitle.trim())return;setBusy(true);
-  try{await ensureProfile(api(),currentName());await profileFetch(api(),'/api/tournaments',{method:'POST',body:JSON.stringify({title:tournamentTitle,format:'arena',baseSeconds:600,incrementSeconds:0,maxPlayers:32})});setTournamentTitle('');setShowTournament(false);setNotice('تم إنشاء البطولة.');await refresh();}
+  try{await ensureProfile(api(),currentName());await profileFetch(api(),'/api/tournaments',{method:'POST',body:JSON.stringify({title:tournamentTitle,format:'swiss',baseSeconds:600,incrementSeconds:0,maxPlayers:32})});setTournamentTitle('');setShowTournament(false);setNotice('تم إنشاء البطولة.');await refresh();}
   catch(e){setNotice(e instanceof Error?e.message:'تعذّر إنشاء البطولة.');}finally{setBusy(false);}
  }
  async function openTournament(id:string){
