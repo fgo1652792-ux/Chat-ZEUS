@@ -235,6 +235,7 @@ export class ChessRoom extends DurableObject {
       }return;
     }
     if(data.type==="abort"){
+      if(this.room.tournamentId)return this.error(ws,"لا يمكن إلغاء مباراة ضمن بطولة بعد بدء الجولة.");
       if(this.room.status==="playing"&&!this.room.pgn){
         this.room.status="finished";this.room.result={winner:null,reason:"aborted"};
         this.room.clocks.lastTickAt=null;await this.ctx.storage.deleteAlarm();await this.save();
