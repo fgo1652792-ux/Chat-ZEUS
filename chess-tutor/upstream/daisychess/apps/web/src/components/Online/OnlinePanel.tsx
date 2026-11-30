@@ -15,6 +15,9 @@ export function OnlinePanel(){
  const [incrementSeconds,setIncrementSeconds]=useState(0);
  const [chatInput,setChatInput]=useState('');
  const [busy,setBusy]=useState(false);
+ const [searching,setSearching]=useState(false);
+ const [matchStatus,setMatchStatus]=useState('');
+ const matchSocket=useRef<WebSocket|null>(null);
  const [clockTick,setClockTick]=useState(Date.now());
  const autoJoined=useRef(false);
  const active=useOnlineStore(s=>s.active);
@@ -38,13 +41,40 @@ export function OnlinePanel(){
  useEffect(()=>{
   const room=new URLSearchParams(window.location.search).get('room');
   if(room&&!autoJoined.current){autoJoined.current=true;setRoomCode(room.toUpperCase());join(room.toUpperCase());}
-  return ()=>{};
+  return ()=>{try{matchSocket.current?.close(1000,'Panel closed');}catch{}};
  },[]);
  function saveApi(){try{localStorage.setItem(API_KEY,apiBase.trim());}catch{}}
- function connect(code:string){
+ function connect(code:string,preferredColor?:'white'|'black'){
   const token=sessionStorage.getItem('zeus-room-token:'+code)||'';
-  connectRoom(apiBase.trim()||window.location.origin,code,name,token);
+  connectRoom(apiBase.trim()||window.location.origin,code,name,token,preferredColor);
   setRoomCode(code);
+ }
+ function cancelSearch(){
+  try{matchSocket.current?.send(JSON.stringify({type:'cancel'}));matchSocket.current?.close(1000,'Cancelled');}catch{}
+  matchSocket.current=null;setSearching(false);setMatchStatus('تم إلغاء البحث.');
+ }
+ function searchRandom(){
+  if(searching)return;
+  saveApi();
+  const base=(apiBase.trim()||window.location.origin).replace(/\\/+$/,'');
+  const wsBase=base.replace(/^http:/,'ws:').replace(/^https:/,'wss:');
+  const query=new URLSearchParams({name,baseSeconds:String(baseSeconds),incrementSeconds:String(incrementSeconds)});
+  const ws=new WebSocket(wsBase+'/api/matchmaking/ws?'+query.toString());
+  matchSocket.current=ws;setSearching(true);setMatchStatus('جارٍ البحث عن لاعب مناسب...');
+  ws.onmessage=(event)=>{
+   let data:any;try{data=JSON.parse(String(event.data));}catch{return;}
+   if(data.type==='queued'){setMatchStatus('أنت في قائمة الانتظار. نبحث عن منافس...');return;}
+   if(data.type==='matched'){
+    setSearching(false);setMatchStatus('تم العثور على منافس. جارٍ فتح المباراة...');
+    try{ws.close(1000,'Matched');}catch{}
+    matchSocket.current=null;
+    connect(String(data.roomId),data.color==='black'?'black':'white');
+    return;
+   }
+   if(data.type==='error'){setMatchStatus(String(data.message||'تعذرت المطابقة.'));setSearching(false);}
+  };
+  ws.onerror=()=>{setMatchStatus('تعذّر الاتصال بخدمة المطابقة.');setSearching(false);};
+  ws.onclose=()=>{if(matchSocket.current===ws){matchSocket.current=null;setSearching(false);}};
  }
  async function createRoom(){
   setBusy(true);
@@ -72,7 +102,7 @@ export function OnlinePanel(){
   try{await navigator.clipboard.writeText(url.toString());}
   catch{try{await navigator.clipboard.writeText(roomId);}catch{}}
  }
- function leave(){disconnectRoom();setRoomCode('');}
+ function leave(){cancelSearch();disconnectRoom();setRoomCode('');}
  function sendChat(){
   const text=chatInput.trim();if(!text)return;
   sendRoomMessage({type:'chat',text});setChatInput('');
@@ -84,7 +114,9 @@ export function OnlinePanel(){
    <label>اسم اللاعب<input value={name} onChange={e=>setName(e.target.value)} maxLength={24}/></label>
    <label>عنوان خادم المباريات<input value={apiBase} onChange={e=>setApiBase(e.target.value)} placeholder="https://your-chess-worker.workers.dev"/></label>
    <div className={styles.controls}><label>الوقت<select value={baseSeconds} onChange={e=>setBaseSeconds(Number(e.target.value))}><option value={60}>1 دقيقة</option><option value={180}>3 دقائق</option><option value={300}>5 دقائق</option><option value={600}>10 دقائق</option><option value={900}>15 دقيقة</option><option value={1800}>30 دقيقة</option><option value={0}>دون ساعة</option></select></label><label>إضافة لكل نقلة<select value={incrementSeconds} onChange={e=>setIncrementSeconds(Number(e.target.value))}><option value={0}>0 ثانية</option><option value={1}>1 ثانية</option><option value={2}>2 ثانية</option><option value={5}>5 ثوانٍ</option><option value={10}>10 ثوانٍ</option></select></label></div>
-   <button className={styles.primary} onClick={()=>void createRoom()} disabled={busy}>{busy?'جارٍ الإنشاء...':'إنشاء غرفة خاصة'}</button>
+   <button className={styles.primary} onClick={()=>void createRoom()} disabled={busy||searching}>{busy?'جارٍ الإنشاء...':'إنشاء غرفة خاصة'}</button>
+   <button className={styles.matchButton} onClick={searching?cancelSearch:searchRandom}>{searching?'إلغاء البحث':'ابحث عن خصم عشوائي'}</button>
+   {matchStatus&&<p className={styles.hint} role="status">{matchStatus}</p>}
    <div className={styles.join}><input value={roomCode} onChange={e=>setRoomCode(e.target.value.toUpperCase())} placeholder="أدخل رمز الغرفة"/><button onClick={()=>join()} disabled={!roomCode.trim()}>انضمام</button></div>
    <small className={styles.hint}>أنشئ غرفة ثم أرسل رابط الدعوة لصديقك. أول لاعب يأخذ الأبيض والثاني الأسود.</small>
   </section>}
