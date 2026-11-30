@@ -35,7 +35,8 @@ function apply(t:Theme){
 export function ThemeStudio(){
  const [theme,setTheme]=useState<Theme>(load);
  useEffect(()=>{apply(theme);try{localStorage.setItem(KEY,JSON.stringify(theme));}catch{}},[theme]);
- const colors:[keyof Theme,string][]=[
+ type ColorKey='bg'|'surface'|'border'|'text'|'muted'|'accent'|'boardLight'|'boardDark';
+ const colors:[ColorKey,string][]=[
   ['bg','الخلفية العامة'],['surface','البطاقات والزجاج'],['border','الحدود والفواصل'],
   ['text','النصوص'],['muted','النصوص الثانوية'],['accent','الأيقونات والأزرار'],
   ['boardLight','مربعات الرقعة الفاتحة'],['boardDark','مربعات الرقعة الداكنة']
@@ -44,7 +45,7 @@ export function ThemeStudio(){
  return <section className={styles.studio} dir="rtl">
   <div className={styles.head}><div><span>ZEUS APPEARANCE STUDIO</span><h3>استوديو المظهر الزجاجي</h3><p>خصص ألوان كل جزء ودرجة شفافية الزجاج.</p></div><button onClick={()=>setTheme(DEFAULT)}>استعادة الافتراضي</button></div>
   <div className={styles.presets}>{Object.entries(PRESETS).map(([name,value])=><button key={name} onClick={()=>setTheme(value)} className={styles.preset}><i style={{background:value.bg,borderColor:value.border}}/><span>{name}</span></button>)}</div>
-  <div className={styles.colors}>{colors.map(([key,label])=><label key={key}><span>{label}</span><input type="color" value={theme[key] as string} onChange={e=>set(key,e.target.value)}/></label>)}</div>
+  <div className={styles.colors}>{colors.map(([key,label])=><label key={key}><span>{label}</span><input type="color" value={theme[key] as string} onChange={e=>setTheme(t=>({...t,[key]:e.target.value}))}/></label>)}</div>
   <div className={styles.sliders}><label>شفافية الزجاج <b>{theme.opacity}%</b><input type="range" min="25" max="100" value={theme.opacity} onChange={e=>set('opacity',Number(e.target.value))}/></label><label>ضبابية الزجاج <b>{theme.blur}px</b><input type="range" min="0" max="40" value={theme.blur} onChange={e=>set('blur',Number(e.target.value))}/></label></div>
  </section>;
 }
