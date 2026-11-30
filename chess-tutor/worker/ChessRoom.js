@@ -93,7 +93,7 @@ export class ChessRoom extends DurableObject {
       },
       clocks,baseMs:room.baseMs,incrementMs:room.incrementMs,
       result:room.result,drawOffer:room.drawOffer,chat:room.chat,lastMove:room.lastMove,
-      turn:turnColor(room.fen),moves:game.history().length
+      turn:turnColor(room.fen),moves:game.history().length,clockServerTime:Date.now()
     };
   }
 
