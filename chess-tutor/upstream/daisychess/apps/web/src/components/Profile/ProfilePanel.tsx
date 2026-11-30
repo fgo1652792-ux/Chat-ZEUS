@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ensureProfile, profileFetch, readStoredProfile, restoreProfile, type UserProfile } from '../../profile/profileStore';
+import { ensureProfile, profileFetch, readStoredProfile, restoreProfile, saveStoredProfile, type UserProfile } from '../../profile/profileStore';
 import styles from './ProfilePanel.module.css';
 const apiBase=()=>window.location.origin;
 type Game={id:string;white_name:string;black_name:string;result:string;reason:string;ended_at:string;white_rating_delta:number|null;black_rating_delta:number|null};
@@ -21,7 +21,7 @@ export function ProfilePanel(){
  useEffect(()=>{void refresh().catch(e=>setNotice(e instanceof Error?e.message:'تعذّر تحميل الملف الشخصي.'));},[]);
  async function save(){
   setBusy(true);setNotice('');
-  try{const data=await profileFetch<{profile:UserProfile}>(apiBase(),'/api/profile/me',{method:'PATCH',body:JSON.stringify({displayName:name,bio})});setProfile(data.profile);setNotice('تم حفظ الملف الشخصي.');}
+  try{const data=await profileFetch<{profile:UserProfile}>(apiBase(),'/api/profile/me',{method:'PATCH',body:JSON.stringify({displayName:name,bio})});setProfile(data.profile);const saved=readStoredProfile();if(saved)saveStoredProfile({...saved,profile:data.profile});setNotice('تم حفظ الملف الشخصي.');}
   catch(e){setNotice(e instanceof Error?e.message:'تعذّر الحفظ.');}finally{setBusy(false);}
  }
  async function restore(){
