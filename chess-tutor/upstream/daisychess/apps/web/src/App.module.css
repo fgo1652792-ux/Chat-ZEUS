@@ -348,8 +348,8 @@
 
 .app[data-home='true'] .main{display:block;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0;grid-template-columns:minmax(0,1fr);grid-template-areas:none}
 .app[data-home='true']{background:radial-gradient(ellipse at 75% -20%,rgba(255,255,255,.07),transparent 45%),var(--bg)}
-.header{backdrop-filter:blur(var(--glass-blur,22px));-webkit-backdrop-filter:blur(var(--glass-blur,22px));background:var(--surface)}
+.header{background:var(--header-bg,var(--surface));backdrop-filter:blur(var(--glass-blur,22px));-webkit-backdrop-filter:blur(var(--glass-blur,22px));background:var(--surface)}
 .status,.tabs,.content{backdrop-filter:blur(var(--glass-blur,18px))}
-.boardCol,.boardRow,.boardWrap,.cg-wrap{direction:ltr}
+.side{background:var(--sidebar-bg,var(--surface))}.boardCol,.boardRow,.boardWrap,.cg-wrap{direction:ltr}
 .title{letter-spacing:.08em}
 @media(min-width:900px){.app[data-home='true']{height:100vh;min-height:0}.app[data-home='true'] .main{height:calc(100vh - var(--header-h) - var(--safe-t) - var(--safe-b));overflow-y:auto}}
