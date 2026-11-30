@@ -1,8 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
 
 const LESSON_START_FEN = "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4";
+const OPENING_MOVES = ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6"];
+function gameFromHistory(history) { const game = new Chess(); for (const san of history) game.move(san); return game; }
 const PIECE_NAMES = { p: "الجندي", n: "الحصان", b: "الفيل", r: "القلعة", q: "الوزير", k: "الملك" };
 
 function moveArabic(move) {
@@ -11,13 +13,13 @@ function moveArabic(move) {
 }
 
 export default function App() {
-  const [game, setGame] = useState(() => new Chess(LESSON_START_FEN));
-  const [history, setHistory] = useState([]);
+  const [game, setGame] = useState(() => gameFromHistory(OPENING_MOVES));
+  const [history, setHistory] = useState(OPENING_MOVES);
   const [orientation, setOrientation] = useState("white");
   const [status, setStatus] = useState("دورك الآن بالأبيض. المس قطعة بيضاء ثم اختر المربع المضيء.");
   const [lastMove, setLastMove] = useState(null);
   const [pending, setPending] = useState(null);
-  const [coachReply, setCoachReply] = useState("أهلاً بك! اختر قطعة من قطعك البيضاء، وسأساعدك على فهم كل نقلة خطوة بخطوة.");
+  const [coachReply, setCoachReply] = useState("أهلاً بك! وصلنا إلى بداية النقلة الرابعة: لعبتَ e4 ثم e5 ثم Nf3 ثم Nc6 ثم Bc4 ثم Nf6. أنت الآن تلعب بالأبيض.");
   const [busy, setBusy] = useState(false);
 
   const fen = game.fen();
@@ -58,7 +60,7 @@ export default function App() {
         const data = await response.json();
         if (data.explanation) setCoachReply(data.explanation);
         if (data.blackMove) {
-          const next = new Chess(currentGame.fen());
+          const next = gameFromHistory(currentGame.history());
           const black = next.move(data.blackMove);
           if (black) {
             setGame(next);
@@ -82,7 +84,7 @@ export default function App() {
 
   const onPieceDrop = useCallback(({ sourceSquare, targetSquare }) => {
     if (!targetSquare || game.isGameOver() || game.turn() !== "w" || busy) return false;
-    const next = new Chess(game.fen());
+    const next = gameFromHistory(history);
     let move;
     try {
       move = next.move({ from: sourceSquare, to: targetSquare, promotion: "q" });
@@ -101,12 +103,12 @@ export default function App() {
     setStatus(moveArabic(move));
     askCoach(move, next);
     return true;
-  }, [game, busy, askCoach]);
+  }, [game, history, busy, askCoach]);
 
   const reset = () => {
-    const next = new Chess(LESSON_START_FEN);
+    const next = gameFromHistory(OPENING_MOVES);
     setGame(next);
-    setHistory([]);
+    setHistory(OPENING_MOVES);
     setLastMove(null);
     setPending(null);
     setCoachReply("أعدنا وضعية الدرس إلى بداية النقلة الرابعة. أنت تلعب بالأبيض.");
@@ -114,11 +116,11 @@ export default function App() {
   };
 
   const undo = () => {
-    const next = new Chess(game.fen());
-    const undone = next.undo();
-    if (!undone) return;
+    if (history.length <= OPENING_MOVES.length) return;
+    const nextHistory = history.slice(0, -1);
+    const next = gameFromHistory(nextHistory);
     setGame(next);
-    setHistory(next.history());
+    setHistory(nextHistory);
     setLastMove(null);
     setPending(null);
     setStatus("تراجعت عن آخر نقلة.");
@@ -129,7 +131,7 @@ export default function App() {
     const { explanation, blackMove } = event.data;
     if (explanation) setCoachReply(explanation);
     if (blackMove) {
-      const next = new Chess(game.fen());
+      const next = gameFromHistory(history);
       try {
         const played = next.move(blackMove);
         if (played && played.color === "b") {
@@ -140,9 +142,9 @@ export default function App() {
         }
       } catch { setStatus("وصل رد المدرّب، لكن حركة الأسود غير قانونية ولم تُطبّق."); }
     }
-  }, [game]);
+  }, [history]);
 
-  useMemo(() => {
+  useEffect(() => {
     window.addEventListener("message", onHostMessage);
     return () => window.removeEventListener("message", onHostMessage);
   }, [onHostMessage]);
@@ -180,7 +182,7 @@ export default function App() {
             }} />
           </div>
           <div className="status-line"><span className="status-dot" />{busy ? "جارٍ إرسال النقلة..." : status}</div>
-          <div className="board-actions"><button onClick={undo} disabled={!history.length}>تراجع عن نقلة</button><button onClick={reset}>إعادة وضعية الدرس</button></div>
+          <div className="board-actions"><button onClick={undo} disabled={history.length <= OPENING_MOVES.length}>تراجع عن نقلة</button><button onClick={reset}>إعادة وضعية الدرس</button></div>
         </section>
 
         <aside className="lesson-column">
@@ -193,7 +195,7 @@ export default function App() {
           <section className="moves-card">
             <div className="section-title"><strong>سجل النقلات</strong><span>{history.length} حركة</span></div>
             <div className="move-list">
-              {moves.length === 0 ? <p className="empty-state">لم تبدأ نقلة جديدة بعد.</p> : moves.map(row => (
+              {moves.map(row => (
                 <div className="move-row" key={row.number}><span>{row.number}.</span><b>{row.white}</b><b>{row.black}</b></div>
               ))}
             </div>
