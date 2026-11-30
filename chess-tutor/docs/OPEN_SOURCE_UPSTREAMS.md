@@ -12,3 +12,8 @@ This project intentionally reuses and adapts open-source chess software rather t
 | https://github.com/Clariity/react-chessboard | Current React board adapter for the first UI pass |
 
 Upstream source versions and notices will be recorded alongside imported code. Prefer porting coherent modules over copying isolated snippets. Keep the upstream project attribution and license notices in the source tree.
+
+
+## Source snapshot
+
+The `import-chess-upstream.yml` workflow mirrors the DaisyChess repository into `chess-tutor/upstream/daisychess/` and records the exact upstream commit in `UPSTREAM_REVISION.txt`. This gives the project a reproducible, inspectable source base for porting the tested browser engine, game review, friend-room protocol, puzzles, opening/endgame training, and theme controls into Zeus Chess. The live Zeus app remains independently branded and will consume selected modules rather than display an unmodified upstream product.
