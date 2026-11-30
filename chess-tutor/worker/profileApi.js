@@ -39,6 +39,38 @@ async function createProfile(env,displayName){
  return {profile,token};
 }
 
+
+async function createTournamentRound(env,tournament,roundNo,players){
+ if(!env.CHESS_ROOM)throw new Error("خدمة غرف المباريات غير مهيأة.");
+ const sorted=[...players].sort((a,b)=>(Number(b.score)||0)-(Number(a.score)||0)||(Number(b.rating)||1200)-(Number(a.rating)||1200));
+ const previous=await env.DB.prepare("SELECT white_user_id,black_user_id FROM tournament_matches WHERE tournament_id=?").bind(tournament.id).all();
+ const played=new Set((previous.results||[]).map(m=>[m.white_user_id,m.black_user_id].sort().join(":")));
+ const paired=new Set();const matches=[];const statements=[];
+ for(let i=0;i<sorted.length;i++){
+  const white=sorted[i];if(paired.has(white.id))continue;
+  let black=sorted.slice(i+1).find(p=>!paired.has(p.id)&&!played.has([white.id,p.id].sort().join(":")));
+  if(!black)black=sorted.slice(i+1).find(p=>!paired.has(p.id));
+  if(!black){
+   paired.add(white.id);
+   statements.push(env.DB.prepare("UPDATE tournament_players SET score=score+1 WHERE tournament_id=? AND user_id=?").bind(tournament.id,white.id));
+   continue;
+  }
+  paired.add(white.id);paired.add(black.id);
+  const roomId=crypto.randomUUID().replace(/-/g,"").slice(0,8).toUpperCase();
+  const stub=env.CHESS_ROOM.get(env.CHESS_ROOM.idFromName(roomId));
+  const init=await stub.fetch("https://room/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
+   roomId,baseSeconds:tournament.base_seconds,incrementSeconds:tournament.increment_seconds,
+   tournamentId:tournament.id,roundNo,expectedPlayers:{whiteId:white.id,blackId:black.id}
+  })});
+  if(!init.ok)throw new Error("تعذّر تجهيز غرفة إحدى مباريات البطولة.");
+  const matchId=id();
+  statements.push(env.DB.prepare("INSERT INTO tournament_matches (id,tournament_id,round_no,white_user_id,black_user_id,room_id) VALUES (?,?,?,?,?,?)").bind(matchId,tournament.id,roundNo,white.id,black.id,roomId));
+  matches.push({id:matchId,room_id:roomId,round_no:roundNo,white_name:white.display_name,black_name:black.display_name,white_user_id:white.id,black_user_id:black.id,status:"waiting"});
+ }
+ if(statements.length)await env.DB.batch(statements);
+ return matches;
+}
+
 export async function handleSocialApi(request,env,url){
  if(!env?.DB)return json({error:"قاعدة البيانات غير مهيأة."},503);
  const path=url.pathname.split("/").filter(Boolean);
