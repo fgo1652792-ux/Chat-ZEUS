@@ -42,7 +42,19 @@ jobs:
           mkdir -p dist
           cp -a upstream/daisychess/apps/web/dist/. dist/
       - run: npm run build:worker
-      - run: npm run test:worker
+      - name: Test Worker and Durable Object rooms locally
+        run: |
+          npx wrangler dev --local --port 8787 --ip 127.0.0.1 --log-level warn > /tmp/zeus-wrangler.log 2>&1 &
+          WORKER_PID=$!
+          trap 'kill $WORKER_PID 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:8787/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8787/health >/dev/null || { cat /tmp/zeus-wrangler.log; exit 1; }
+          npm run test:worker
+      - name: Validate production Worker bundle
+        run: npx wrangler deploy --dry-run --config wrangler.jsonc
       - name: Commit deployable build output
         run: |
           git config user.name "github-actions[bot]"
