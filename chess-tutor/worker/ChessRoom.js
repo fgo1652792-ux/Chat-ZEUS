@@ -39,7 +39,7 @@ export class ChessRoom extends DurableObject {
       if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")return json({error:"WebSocket upgrade مطلوب."},400);
       const name=cleanName(url.searchParams.get("name"));
       const token=url.searchParams.get("token")||"";
-      const seat=this.assignSeat(name,token,url.searchParams.get("color"));
+      const seat=this.assignSeat(name,token,url.searchParams.get("color"),url.searchParams.get("userId"));
       const pair=new WebSocketPair();
       const [client,server]=Object.values(pair);
       this.ctx.acceptWebSocket(server);
@@ -57,11 +57,11 @@ export class ChessRoom extends DurableObject {
     return json({error:"مسار غير معروف."},404);
   }
 
-  assignSeat(name,token,desiredColor){
+  assignSeat(name,token,desiredColor,userId){
     for(const color of ["white","black"]){
       const player=this.room.players[color];
       if(player&&token&&player.token===token){
-        player.name=name||player.name;player.connected=true;
+        player.name=name||player.name;player.userId=userId||player.userId||null;player.connected=true;
         return {role:"player",color,token};
       }
     }
@@ -69,7 +69,7 @@ export class ChessRoom extends DurableObject {
     for(const color of order){
       if(!this.room.players[color]){
         const newToken=crypto.randomUUID();
-        this.room.players[color]={name,token:newToken,connected:true,joinedAt:Date.now()};
+        this.room.players[color]={name,token:newToken,userId:userId||null,connected:true,joinedAt:Date.now()};
         return {role:"player",color,token:newToken};
       }
     }
@@ -89,8 +89,8 @@ export class ChessRoom extends DurableObject {
     return {
       roomId:room.id,status:room.status,fen:room.fen,pgn:room.pgn,
       players:{
-        white:room.players.white?{name:room.players.white.name,connected:room.players.white.connected}:null,
-        black:room.players.black?{name:room.players.black.name,connected:room.players.black.connected}:null
+        white:room.players.white?{id:room.players.white.userId||null,name:room.players.white.name,connected:room.players.white.connected}:null,
+        black:room.players.black?{id:room.players.black.userId||null,name:room.players.black.name,connected:room.players.black.connected}:null
       },
       clocks,baseMs:room.baseMs,incrementMs:room.incrementMs,
       result:room.result,drawOffer:room.drawOffer,chat:room.chat,lastMove:room.lastMove,
