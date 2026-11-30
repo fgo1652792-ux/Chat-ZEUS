@@ -25,6 +25,7 @@ import { PuzzleNamesField } from './PuzzleNamesField';
 import { PuzzleDataField } from './PuzzleDataField';
 import { TablebaseField } from './TablebaseField';
 import styles from './SettingsPanel.module.css';
+import { ThemeStudio } from './ThemeStudio';
 
 const HIGHLIGHT_LABEL: Record<HighlightStyle, string> = {
   classic: 'Classic',
@@ -187,7 +188,7 @@ export function SettingsPanel() {
     dark: preset?.dark ?? boardThemes[0]!.dark,
   };
   return (
-    <div className={styles.panel} data-testid="settings-panel">
+    <div className={styles.panel} data-testid="settings-panel">\n      <ThemeStudio />
       <LichessAccountSection />
 
       <fieldset className={styles.group}>
