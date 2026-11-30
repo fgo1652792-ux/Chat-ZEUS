@@ -34,6 +34,20 @@ const resource = await post("/mcp", { jsonrpc:"2.0",id:3,method:"resources/read"
 const resourceData = await resource.json();
 assert.match(resourceData.result.contents[0].text, /ZEUS CHESS/);
 
+const profileResponse = await post("/api/profile", { displayName: "Zeus Test" });
+assert.equal(profileResponse.status, 201, "guest profile should be created in D1");
+const profileData = await profileResponse.json();
+assert.ok(profileData.profile?.id && profileData.token, "profile response should include identity and recovery token");
+const meResponse = await fetch(base + "/api/profile/me", { headers: { authorization: "Bearer " + profileData.token } });
+assert.equal(meResponse.status, 200, "profile token should authenticate");
+const meData = await meResponse.json();
+assert.equal(meData.profile.id, profileData.profile.id);
+const tournamentResponse = await fetch(base + "/api/tournaments", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + profileData.token }, body: JSON.stringify({ title: "Smoke Tournament", format: "arena", baseSeconds: 180, maxPlayers: 8 }) });
+assert.equal(tournamentResponse.status, 201, "authenticated user should create a tournament");
+const leaderboardResponse = await fetch(base + "/api/leaderboard");
+assert.equal(leaderboardResponse.status, 200);
+assert.ok((await leaderboardResponse.json()).players.some(player => player.id === profileData.profile.id));
+
 const matchmaking = await fetch(base + "/api/matchmaking/ws");
 assert.equal(matchmaking.status, 400, "matchmaking endpoint should require a WebSocket upgrade");
 
@@ -49,4 +63,4 @@ assert.equal(snapshot.roomId, room.roomId);
 assert.equal(snapshot.fen, initialFen);
 assert.equal(snapshot.status, "waiting");
 
-console.log("Worker health, legal-move API, MCP tools/resource, Durable Object room creation and state: PASS");
+console.log("Worker health, legal-move API, MCP tools/resource, D1 profiles and tournaments, Durable Object room creation and state: PASS");
