@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { ChessRoom } from "./ChessRoom.js";
-export { ChessRoom };
+import { Matchmaker } from "./Matchmaker.js";
+export { ChessRoom, Matchmaker };
 
 const APP_HTML = __APP_HTML__;
 const RESOURCE_URI = "ui://zeus-chess/board-v1";
@@ -205,6 +206,14 @@ export default {
       return new Response(APP_HTML, { headers: { ...cors, "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
     }
     if (url.pathname === "/health") return json({ ok: true, service: "zeus-chess-platform", mcp: "/mcp" });
+    if (url.pathname === "/api/matchmaking/ws") {
+      if (!env?.MATCHMAKER || !env?.CHESS_ROOM) return json({ error: "خدمة المطابقة غير مهيأة." }, 503);
+      const baseSeconds = Math.max(0, Math.min(7200, Number(url.searchParams.get("baseSeconds") || 600)));
+      const incrementSeconds = Math.max(0, Math.min(60, Number(url.searchParams.get("incrementSeconds") || 0)));
+      const queueId = baseSeconds + "-" + incrementSeconds;
+      const stub = env.MATCHMAKER.get(env.MATCHMAKER.idFromName(queueId));
+      return stub.fetch(request);
+    }
     if (url.pathname === "/api/rooms" && request.method === "POST") {
       if (!env?.CHESS_ROOM) return json({ error: "خدمة الغرف غير مهيأة." }, 503);
       try {
