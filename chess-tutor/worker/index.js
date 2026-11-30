@@ -207,6 +207,26 @@ export default {
       return new Response(APP_HTML, { headers: { ...cors, "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
     }
     if (url.pathname === "/health") return json({ ok: true, service: "zeus-chess-platform", mcp: "/mcp" });
+    if (url.pathname === "/api/ai/proxy" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const target = new URL(String(body.url || ""));
+        const host = target.hostname.toLowerCase();
+        const privateIp = /^(10\\.|127\\.|169\\.254\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/.test(host);
+        if (target.protocol !== "https:" || host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || privateIp) return json({ error: "عنوان المزود يجب أن يكون HTTPS عاماً." }, 400);
+        if (!(target.pathname.endsWith("/models") || target.pathname.endsWith("/chat/completions"))) return json({ error: "المسار غير مسموح عبر الوكيل." }, 400);
+        const method = body.method === "GET" ? "GET" : "POST";
+        const headers = new Headers({ accept: "application/json, text/event-stream" });
+        if (body.apiKey) headers.set("authorization", "Bearer " + String(body.apiKey));
+        if (method === "POST") headers.set("content-type", "application/json");
+        const upstream = await fetch(target.toString(), { method, headers, body: method === "POST" ? JSON.stringify(body.body || {}) : undefined });
+        const responseHeaders = new Headers();
+        responseHeaders.set("content-type", upstream.headers.get("content-type") || "application/json");
+        responseHeaders.set("cache-control", "no-store");
+        responseHeaders.set("access-control-allow-origin", "*");
+        return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+      } catch (error) { return json({ error: error?.message || "تعذّر الاتصال بمزود النموذج." }, 400); }
+    }
     if (url.pathname.startsWith("/api/profile") || url.pathname.startsWith("/api/leaderboard") || url.pathname.startsWith("/api/tournaments") || url.pathname.startsWith("/api/clubs") || url.pathname.startsWith("/api/friends")) {
       try { return await handleSocialApi(request, env, url); }
       catch (error) { return json({ error: error?.message || "تعذّر تنفيذ الطلب." }, 500); }
