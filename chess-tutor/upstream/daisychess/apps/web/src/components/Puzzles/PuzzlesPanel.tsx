@@ -1,4 +1,4 @@
-import { formatPuzzleRating, type Difficulty, type SolverState } from '@daisychess/puzzles';
+import { formatPuzzleRating, type الصعوبة, type SolverState } from '@daisychess/puzzles';
 import { useId, useState, type FormEvent } from 'react';
 import { lockText, useHumanGameLockReason } from '../../live/lock';
 import { usePuzzleStore, type PuzzleState } from '../../puzzles/puzzleStore';
@@ -8,7 +8,7 @@ import { Filters } from './Filters';
 import { usePuzzleActions } from './usePuzzleActions';
 import styles from './PuzzlesPanel.module.css';
 
-const DIFFICULTIES: { id: Difficulty; label: string }[] = [
+const DIFFICULTIES: { id: الصعوبة; label: string }[] = [
   { id: 'easier', label: 'أسهل' },
   { id: 'normal', label: 'عادي' },
   { id: 'harder', label: 'أصعب' },
@@ -33,16 +33,16 @@ export function statusLine(s: Pick<PuzzleState, 'status' | 'solver' | 'message'>
   const you = sideName(sol.userColor);
   switch (sol.phase) {
     case 'intro':
-      return `You play ${you}. Watch the opponent's move…`;
+      return `تلعب بالقطع ${you}. انتبه إلى نقلة الخصم…`;
     case 'user':
-      if (sol.hint) return `Hint: move the highlighted piece (${you} to play).`;
+      if (sol.hint) return `تلميح: حرّك القطعة المضيئة (دور ${you}).`;
       return sol.played.length > 1
-        ? `Correct! Find the next move for ${you}.`
-        : `Your turn: find the best move for ${you}.`;
+        ? `صحيح! ابحث عن النقلة التالية لـ${you}.`
+        : `دورك: اعثر على أفضل نقلة لـ${you}.`;
     case 'opponent':
       return 'صحيح!';
     case 'wrong':
-      return "That's not the move. Try again.";
+      return 'هذه ليست النقلة الصحيحة. حاول مجدداً.';
     case 'showing':
       return 'جارٍ عرض الحل…';
     case 'complete':
@@ -80,7 +80,7 @@ function SolverPanel() {
     <div className={styles.panel}>
       <div className={styles.ratingRow}>
         <p className={styles.rating} data-testid="puzzle-rating">
-          Puzzle rating <strong>{formatPuzzleRating(rating)}</strong>
+          تصنيف اللغز <strong>{formatPuzzleRating(rating)}</strong>
           {ratingDelta !== undefined && finished && (
             <span
               className={ratingDelta >= 0 ? styles.up : styles.down}
@@ -93,13 +93,13 @@ function SolverPanel() {
           )}
         </p>
         <label htmlFor={difficultyId} className={styles.label}>
-          Difficulty
+          الصعوبة
         </label>
         <select
           id={difficultyId}
           className={styles.select}
           value={difficulty}
-          onChange={(e) => store().setDifficulty(e.target.value as Difficulty)}
+          onChange={(e) => store().setالصعوبة(e.target.value as الصعوبة)}
         >
           {DIFFICULTIES.map((d) => (
             <option key={d.id} value={d.id}>
@@ -117,7 +117,7 @@ function SolverPanel() {
           {message}
         </p>
       )}
-      {lock && <p className={styles.note}>Puzzles are paused: {lockText(lock)}.</p>}
+      {lock && <p className={styles.note}>الألغاز متوقفة مؤقتاً: {lockText(lock)}.</p>}
 
       {/* data-phone-bar: on phones these live in the action bar under the board (M29-6). */}
       <div className={styles.row} data-phone-bar>
@@ -130,26 +130,26 @@ function SolverPanel() {
           {nextLabel}
         </button>
         <button type="button" disabled={!canHint} onClick={() => store().hint()} title={HINT_TITLE}>
-          Hint
+          تلميح
         </button>
         {wrong && (
           <button type="button" onClick={() => store().retry()}>
-            Try again
+            حاول مجدداً
           </button>
         )}
         <button type="button" disabled={!canShow} onClick={() => store().showSolution()}>
-          Show solution
+          عرض الحل
         </button>
         {finished && (
           <button type="button" onClick={() => store().analyse()}>
-            Analyse
+            حلّل
           </button>
         )}
       </div>
 
       <form className={styles.sanForm} onSubmit={onSubmit}>
         <label htmlFor={sanId} className={styles.label}>
-          Move, e.g. Nf3
+          النقلة، مثال Nf3
         </label>
         <input
           id={sanId}
@@ -163,7 +163,7 @@ function SolverPanel() {
           aria-describedby={inputError ? `${sanId}-error` : undefined}
         />
         <button type="submit" disabled={!userTurn || san.trim() === ''}>
-          Play
+          العب
         </button>
       </form>
       {inputError && (
@@ -174,9 +174,9 @@ function SolverPanel() {
 
       {puzzle && (
         <p className={styles.meta} data-testid="puzzle-meta">
-          {puzzle.source === 'lichess' ? `Puzzle ${puzzle.id}` : 'لغز من مباراتك'}
-          {finished && puzzle.rating !== undefined && ` · rated ${puzzle.rating}`}
-          {!rated && ' · unrated'}
+          {puzzle.source === 'lichess' ? `اللغز ${puzzle.id}` : 'لغز من مباراتك'}
+          {finished && puzzle.rating !== undefined && ` · تصنيف ${puzzle.rating}`}
+          {!rated && ' · غير مصنّف'}
           {finished && puzzle.game && (
             <>
               {' · '}
@@ -185,20 +185,20 @@ function SolverPanel() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Source game
+                المباراة المصدر
               </a>
             </>
           )}
         </p>
       )}
       {(phase === 'user' || phase === 'wrong') && running && (
-        <p className={styles.note}>Hints and “Show solution” count as a miss for the rating.</p>
+        <p className={styles.note}>يُحتسب التلميح وعرض الحل كمحاولة خاطئة في التصنيف.</p>
       )}
 
       <Filters />
       <DailyCard />
 
-      <p className={styles.footer}>Puzzles from the lichess.org database (CC0)</p>
+      <p className={styles.footer}>ألغاز من قاعدة بيانات Lichess.org (CC0)</p>
     </div>
   );
 }
