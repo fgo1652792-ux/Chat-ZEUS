@@ -28,6 +28,7 @@ The exact upstream revision is recorded in \`upstream/UPSTREAM_REVISION.txt\`. U
 - Provider-independent AI chess coach with OpenAI, Gemini, Anthropic, OpenRouter, DeepSeek, Groq, Mistral, Together, Fireworks, Cerebras, Cloudflare Workers AI, NVIDIA NIM, Ollama, vLLM and custom OpenAI-compatible endpoints.
 - Model discovery where supported, streaming responses, FEN/PGN context, and opt-in local key persistence.
 - Cloudflare Durable Object rooms: authoritative legal move validation, time controls, reconnectable player seats, spectators, draw offers, resignation, abort, and in-room chat.
+- D1 player profiles with portable recovery keys, Elo ratings, game history, leaderboard, friends, public clubs, tournament registration, Swiss-style rounds and playable tournament pairings.
 - Random matchmaking by time control using a separate Durable Object queue.
 - MCP endpoint and MCP App resource for ChatGPT integration.
 
@@ -77,4 +78,4 @@ GitHub Actions builds the full web app, bundles the Worker, tests the Worker and
 
 ## Remaining expansion
 
-The current foundation includes local chess, browser engine tools, analysis/training, AI coaching, friend rooms and time-control matchmaking. Full account identity, persistent player profiles and ratings, tournament management, clubs, moderation, and a larger social layer remain subsequent platform work. Navigation or a placeholder screen is not treated as a completed backend feature.
+The current foundation includes local chess, browser engine tools, analysis/training, AI coaching, friend rooms, time-control matchmaking, portable player profiles, Elo records, leaderboard, friend requests, public clubs and tournament rounds. Further expansion can add email/OAuth sign-in, club moderation and chat, richer tournament formats, scheduled events, and advanced spectator tools. Navigation or a placeholder screen is not treated as a completed backend feature.
