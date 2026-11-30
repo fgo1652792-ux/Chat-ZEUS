@@ -19,23 +19,26 @@ import { useUiStore, type TabId } from '../../store/uiStore';
 import { EngineToggle } from '../EngineToggle/EngineToggle';
 import styles from './PhoneLayout.module.css';
 
-type Icon = 'board' | 'play' | 'puzzle' | 'review' | 'book' | 'more';
+type Icon = 'home' | 'board' | 'play' | 'puzzle' | 'review' | 'book' | 'more';
 
 export const PRIMARY_TABS: { id: TabId; label: string; icon: Icon }[] = [
-  { id: 'moves', label: 'Analysis', icon: 'board' },
-  { id: 'play', label: 'Play', icon: 'play' },
-  { id: 'puzzles', label: 'Puzzles', icon: 'puzzle' },
-  { id: 'review', label: 'Review', icon: 'review' },
-  { id: 'openings', label: 'Openings', icon: 'book' },
+  { id: 'home', label: 'الرئيسية', icon: 'home' },
+  { id: 'play', label: 'اللعب', icon: 'play' },
+  { id: 'puzzles', label: 'الألغاز', icon: 'puzzle' },
+  { id: 'review', label: 'التحليل', icon: 'review' },
+  { id: 'openings', label: 'الافتتاحيات', icon: 'book' },
 ];
 
 export const MORE_TABS: { id: TabId; label: string }[] = [
-  { id: 'endgames', label: 'Endgames' },
-  { id: 'live', label: 'Live' },
-  { id: 'friend', label: 'Friend' },
-  { id: 'import', label: 'Import' },
-  { id: 'explorer', label: 'Explorer' },
-  { id: 'settings', label: 'Settings' },
+  { id: 'moves', label: 'النقلات' },
+  { id: 'endgames', label: 'النهايات' },
+  { id: 'live', label: 'مباشر' },
+  { id: 'friend', label: 'صديق' },
+  { id: 'import', label: 'استيراد' },
+  { id: 'explorer', label: 'المستكشف' },
+  { id: 'ai', label: 'مدرب AI' },
+  { id: 'community', label: 'المجتمع' },
+  { id: 'settings', label: 'الإعدادات' },
 ];
 
 /** Id of the element that labels the tab panel on phones (a tab, or the More button). */
@@ -44,6 +47,7 @@ export function phoneTabLabelId(tab: TabId): string {
 }
 
 const PATHS: Record<Icon, ReactNode> = {
+  home: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" />,
   board: (
     <>
       <rect x="4" y="4" width="16" height="16" rx="2" />
