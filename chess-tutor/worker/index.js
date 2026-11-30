@@ -196,7 +196,7 @@ function handleRpc(message) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (url.pathname === "/" || url.pathname === "/index.html") {
@@ -214,6 +214,6 @@ export default {
     if (url.pathname === "/mcp" && request.method === "GET") {
       return new Response("MCP Streamable HTTP endpoint. Send JSON-RPC requests with POST.", { status: 405, headers: { ...cors, "content-type": "text/plain" } });
     }
-    return new Response("Not found", { status: 404, headers: cors });
+    if (env?.ASSETS) return env.ASSETS.fetch(request);\n    return new Response("Not found", { status: 404, headers: cors });
   }
 };
