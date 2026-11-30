@@ -35,7 +35,7 @@
     {
       "binding": "DB",
       "database_name": "zeus-chess-platform",
-      "database_id": "ae4c4493-e61b-4673-b176-8bdbdab1057a",
+      "database_id": "76ff43a0-50b1-4006-9e8a-8495e7a74cec",
       "migrations_dir": "migrations"
     }
   ]
