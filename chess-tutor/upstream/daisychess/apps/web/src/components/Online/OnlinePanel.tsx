@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { connectRoom, disconnectRoom, sendRoomMessage } from '../../online/connection';
+import { ensureProfile } from '../../profile/profileStore';
 import { useOnlineStore } from '../../online/onlineStore';
 import { useGameStore } from '../../store/gameStore';
 import styles from './OnlinePanel.module.css';
@@ -40,26 +41,32 @@ export function OnlinePanel(){
  function showClock(side:'white'|'black'){let value=side==='white'?clocks.whiteMs:clocks.blackMs;if(status==='playing'&&turn===side&&clockReceivedAt)value-=Math.max(0,clockTick-clockReceivedAt);return baseMs?clockText(value):'∞';}
  useEffect(()=>{
   const room=new URLSearchParams(window.location.search).get('room');
-  if(room&&!autoJoined.current){autoJoined.current=true;setRoomCode(room.toUpperCase());join(room.toUpperCase());}
+  if(room&&!autoJoined.current){autoJoined.current=true;setRoomCode(room.toUpperCase());void join(room.toUpperCase());}
   return ()=>{try{matchSocket.current?.close(1000,'Panel closed');}catch{}};
  },[]);
  function saveApi(){try{localStorage.setItem(API_KEY,apiBase.trim());}catch{}}
- function connect(code:string,preferredColor?:'white'|'black'){
-  const token=sessionStorage.getItem('zeus-room-token:'+code)||'';
-  connectRoom(apiBase.trim()||window.location.origin,code,name,token,preferredColor);
-  setRoomCode(code);
+ async function connect(code:string,preferredColor?:'white'|'black'){
+  try{
+   const base=apiBase.trim()||window.location.origin;
+   const profile=await ensureProfile(base,name);
+   const token=sessionStorage.getItem('zeus-room-token:'+code)||'';
+   connectRoom(base,code,profile.profile.displayName,token,preferredColor,profile.token);
+   setRoomCode(code);
+  }catch(e){useOnlineStore.getState().setError(e instanceof Error?e.message:'تعذّر الاتصال بالغرفة.');}
  }
  function cancelSearch(){
   try{matchSocket.current?.send(JSON.stringify({type:'cancel'}));matchSocket.current?.close(1000,'Cancelled');}catch{}
   matchSocket.current=null;setSearching(false);setMatchStatus('تم إلغاء البحث.');
  }
- function searchRandom(){
+ async function searchRandom(){
   if(searching)return;
   saveApi();
   let base=apiBase.trim()||window.location.origin;
   while(base.endsWith('/'))base=base.slice(0,-1);
+  try{
+  const profile=await ensureProfile(base,name);
   const wsBase=base.replace(/^http:/,'ws:').replace(/^https:/,'wss:');
-  const query=new URLSearchParams({name,baseSeconds:String(baseSeconds),incrementSeconds:String(incrementSeconds)});
+  const query=new URLSearchParams({name:profile.profile.displayName,baseSeconds:String(baseSeconds),incrementSeconds:String(incrementSeconds),auth:profile.token});
   const ws=new WebSocket(wsBase+'/api/matchmaking/ws?'+query.toString());
   matchSocket.current=ws;setSearching(true);setMatchStatus('جارٍ البحث عن لاعب مناسب...');
   ws.onmessage=(event)=>{
@@ -69,13 +76,14 @@ export function OnlinePanel(){
     setSearching(false);setMatchStatus('تم العثور على منافس. جارٍ فتح المباراة...');
     try{ws.close(1000,'Matched');}catch{}
     matchSocket.current=null;
-    connect(String(data.roomId),data.color==='black'?'black':'white');
+    void connect(String(data.roomId),data.color==='black'?'black':'white');
     return;
    }
    if(data.type==='error'){setMatchStatus(String(data.message||'تعذرت المطابقة.'));setSearching(false);}
   };
   ws.onerror=()=>{setMatchStatus('تعذّر الاتصال بخدمة المطابقة.');setSearching(false);};
   ws.onclose=()=>{if(matchSocket.current===ws){matchSocket.current=null;setSearching(false);}};
+  }catch(e){setSearching(false);setMatchStatus(e instanceof Error?e.message:'تعذّر بدء البحث.');}
  }
  async function createRoom(){
   setBusy(true);
@@ -87,15 +95,15 @@ export function OnlinePanel(){
    });
    const data=await response.json();
    if(!response.ok)throw new Error(data.error||'تعذّر إنشاء الغرفة.');
-   connect(String(data.roomId));
+   await connect(String(data.roomId));
   }catch(e){alert(e instanceof Error?e.message:'تعذّر إنشاء الغرفة.');}
   finally{setBusy(false);}
  }
- function join(code=roomCode){
+ async function join(code=roomCode){
   const normalized=code.trim().toUpperCase();
   if(!normalized)return;
   saveApi();
-  connect(normalized);
+  await connect(normalized);
  }
  async function copyInvite(){
   if(!roomId)return;
@@ -116,7 +124,7 @@ export function OnlinePanel(){
    <label>عنوان خادم المباريات<input value={apiBase} onChange={e=>setApiBase(e.target.value)} placeholder="https://your-chess-worker.workers.dev"/></label>
    <div className={styles.controls}><label>الوقت<select value={baseSeconds} onChange={e=>setBaseSeconds(Number(e.target.value))}><option value={60}>1 دقيقة</option><option value={180}>3 دقائق</option><option value={300}>5 دقائق</option><option value={600}>10 دقائق</option><option value={900}>15 دقيقة</option><option value={1800}>30 دقيقة</option><option value={0}>دون ساعة</option></select></label><label>إضافة لكل نقلة<select value={incrementSeconds} onChange={e=>setIncrementSeconds(Number(e.target.value))}><option value={0}>0 ثانية</option><option value={1}>1 ثانية</option><option value={2}>2 ثانية</option><option value={5}>5 ثوانٍ</option><option value={10}>10 ثوانٍ</option></select></label></div>
    <button className={styles.primary} onClick={()=>void createRoom()} disabled={busy||searching}>{busy?'جارٍ الإنشاء...':'إنشاء غرفة خاصة'}</button>
-   <button className={styles.matchButton} onClick={searching?cancelSearch:searchRandom}>{searching?'إلغاء البحث':'ابحث عن خصم عشوائي'}</button>
+   <button className={styles.matchButton} onClick={searching?cancelSearch:()=>void searchRandom()}>{searching?'إلغاء البحث':'ابحث عن خصم عشوائي'}</button>
    {matchStatus&&<p className={styles.hint} role="status">{matchStatus}</p>}
    <div className={styles.join}><input value={roomCode} onChange={e=>setRoomCode(e.target.value.toUpperCase())} placeholder="أدخل رمز الغرفة"/><button onClick={()=>join()} disabled={!roomCode.trim()}>انضمام</button></div>
    <small className={styles.hint}>أنشئ غرفة ثم أرسل رابط الدعوة لصديقك. أول لاعب يأخذ الأبيض والثاني الأسود.</small>
