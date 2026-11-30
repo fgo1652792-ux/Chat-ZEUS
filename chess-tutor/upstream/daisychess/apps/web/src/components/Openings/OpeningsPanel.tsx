@@ -31,9 +31,9 @@ import styles from './OpeningsPanel.module.css';
 export const MAX_RESULTS = 60;
 
 const COLORS: { id: DrillColorChoice; label: string }[] = [
-  { id: 'white', label: 'White' },
-  { id: 'black', label: 'Black' },
-  { id: 'both', label: 'Both (alternate)' },
+  { id: 'white', label: 'الأبيض' },
+  { id: 'black', label: 'الأسود' },
+  { id: 'both', label: 'كلاهما بالتناوب' },
 ];
 
 /** "1. e4 e5 2. Nf3" for the first `n` moves of a line (all by default). */
@@ -79,7 +79,7 @@ function useBook(): Book | null {
 function dueLabel(schedule: Schedule, o: BookOpening, now: number): string | null {
   const e = schedule[openingKey(o)];
   if (!e) return null;
-  if (e.due <= now) return 'due';
+  if (e.due <= now) return 'مستحق';
   const days = Math.ceil((e.due - now) / DAY_MS);
   return `in ${days} day${days === 1 ? '' : 's'}`;
 }
@@ -95,7 +95,7 @@ export function lastResultText(
   if (!e || e.lastAt === undefined) return null;
   const m = e.lastMistakes ?? 0;
   return `Last: ${DATE_FORMAT.format(new Date(e.lastAt))} · ${
-    m === 0 ? 'no mistakes' : `${m} mistake${m === 1 ? '' : 's'}`
+    m === 0 ? 'دون أخطاء' : `${m} mistake${m === 1 ? '' : 's'}`
   }`;
 }
 
@@ -207,7 +207,7 @@ function Picker({ book, onPick }: { book: Book; onPick(o: BookOpening): void }) 
           type="button"
           className={styles.primary}
           disabled={due === 0 || lock !== null}
-          title={lock ? lockText(lock) : due === 0 ? 'Nothing is due' : undefined}
+          title={lock ? lockText(lock) : due === 0 ? 'لا توجد تدريبات مستحقة' : undefined}
           onClick={() => useDrillStore.getState().trainDue()}
         >
           Train due
@@ -219,7 +219,7 @@ function Picker({ book, onPick }: { book: Book; onPick(o: BookOpening): void }) 
         </p>
       )}
       {results.length === 0 ? (
-        <p className={styles.note}>{dueOnly ? 'Nothing is due.' : 'No opening found.'}</p>
+        <p className={styles.note}>{dueOnly ? 'لا توجد تدريبات مستحقة.' : 'لم يتم العثور على افتتاحية.'}</p>
       ) : (
         <ul className={styles.list} aria-label="Openings">
           {results.map((o) => {
@@ -234,7 +234,7 @@ function Picker({ book, onPick }: { book: Book; onPick(o: BookOpening): void }) 
                   <span className={styles.meta}>
                     {subs > 0 && `${subs} sub-variation${subs === 1 ? '' : 's'}`}
                     {d && (
-                      <span className={d === 'due' ? styles.dueBadge : styles.dueLater}>{d}</span>
+                      <span className={d === 'مستحق' ? styles.dueBadge : styles.dueLater}>{d}</span>
                     )}
                   </span>
                   {last && (
@@ -466,7 +466,7 @@ export function feedbackText(
       return f.retry
         ? `Not book, but fine (${f.eval}). The ${s.opening?.name ?? ''} line continues differently — try again.`
         : `Not book, but fine (${f.eval}). Out of book.`;
-    case 'mistake':
+    case 'خطأ':
       return `Mistake: ${f.san} loses ${formatLoss(f.lossCp)} (${f.playedEval}).`;
     case 'error':
       return `Engine check failed: ${f.message}`;
@@ -585,14 +585,14 @@ function Drill({ opening }: { opening: BookOpening }) {
     <>
       <div
         className={
-          f?.kind === 'mistake' || f?.kind === 'error' ? styles.feedbackBad : styles.feedback
+          f?.kind === 'خطأ' || f?.kind === 'error' ? styles.feedbackBad : styles.feedback
         }
         role="status"
         aria-live="polite"
         data-testid="drill-feedback"
       >
         {f ? feedbackText(f, s) : s.phase === 'user' ? 'Your move.' : '…'}
-        {f?.kind === 'mistake' && (
+        {f?.kind === 'خطأ' && (
           <p className={styles.best}>
             {f.bestSan ? (
               <>
