@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "zeus-chess-platform",
   "main": "worker/build/index.js",
-  "compatibility_date": "2026-11-30",
+  "compatibility_date": "2026-05-03",
   "compatibility_flags": [
     "nodejs_compat"
   ],
