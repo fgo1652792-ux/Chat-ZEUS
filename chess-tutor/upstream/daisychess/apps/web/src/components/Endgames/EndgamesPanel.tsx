@@ -61,7 +61,7 @@ function CourseList() {
         Theoretical endgames against a perfect opponent (the tablebase). Reach the goal within the
         move budget; hints and take-backs count as mistakes.
       </p>
-      {lock && <p className={styles.note}>Lessons are paused: {lockText(lock)}.</p>}
+      {lock && <p className={styles.note}>الدروس متوقفة مؤقتاً: {lockText(lock)}.</p>}
       {message && (
         <p className={styles.message} data-testid="endgames-message">
           {message}
@@ -125,7 +125,7 @@ function CourseList() {
                         {l.advanced && <span className={styles.tag}> · متقدم</span>}
                       </span>
                       <span className={styles.tag}>
-                        {l.userSide === 'white' ? 'الأبيض' : 'الأسود'} to {GOAL_TEXT[l.goal]}
+                        {l.userSide === 'white' ? 'الأبيض' : 'الأسود'} لتحقيق {GOAL_TEXT[l.goal]}
                       </span>
                       <span className={MARK_CLASS[mark]}>{markText}</span>
                     </button>
@@ -138,7 +138,7 @@ function CourseList() {
         );
       })}
       <p className={styles.note}>
-        Exact results from Syzygy tablebases (on this device, or tablebase.lichess.ovh).
+        نتائج دقيقة من قواعد بيانات Syzygy، محلياً أو عبر tablebase.lichess.ovh.
       </p>
     </div>
   );
