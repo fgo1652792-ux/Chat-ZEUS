@@ -81,7 +81,7 @@ function dueLabel(schedule: Schedule, o: BookOpening, now: number): string | nul
   if (!e) return null;
   if (e.due <= now) return 'مستحق';
   const days = Math.ceil((e.due - now) / DAY_MS);
-  return `in ${days} day${days === 1 ? '' : 's'}`;
+  return `خلال ${days} يوم`;
 }
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
@@ -94,8 +94,8 @@ export function lastResultText(
   const e = schedule[openingKey(o)];
   if (!e || e.lastAt === undefined) return null;
   const m = e.lastMistakes ?? 0;
-  return `Last: ${DATE_FORMAT.format(new Date(e.lastAt))} · ${
-    m === 0 ? 'دون أخطاء' : `${m} mistake${m === 1 ? '' : 's'}`
+  return `آخر تدريب: ${DATE_FORMAT.format(new Date(e.lastAt))} · ${
+    m === 0 ? 'دون أخطاء' : `${m} خطأ`
   }`;
 }
 
@@ -113,7 +113,7 @@ export function OpeningsPanel() {
   if (!book) {
     return (
       <div className={styles.panel}>
-        <p className={styles.note}>Loading openings…</p>
+        <p className={styles.note}>جارٍ تحميل الافتتاحيات…</p>
       </div>
     );
   }
@@ -178,13 +178,13 @@ function Picker({ book, onPick }: { book: Book; onPick(o: BookOpening): void }) 
       {message && <p className={styles.message}>{message}</p>}
       <div className={styles.searchRow}>
         <label htmlFor={searchId} className={styles.srOnly}>
-          Search openings
+          ابحث عن افتتاحية
         </label>
         <input
           id={searchId}
           type="search"
           className={styles.search}
-          placeholder="Search name or ECO (e.g. Italian, B90)"
+          placeholder="ابحث بالاسم أو رمز ECO (مثلاً Italian أو B90)"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoComplete="off"
@@ -198,7 +198,7 @@ function Picker({ book, onPick }: { book: Book; onPick(o: BookOpening): void }) 
           className={dueOnly ? styles.toggleOn : undefined}
           onClick={() => setDueOnly((v) => !v)}
         >
-          Due{' '}
+          المستحق{' '}
           <span className={styles.badge} data-testid="due-count">
             {due}
           </span>
@@ -210,18 +210,18 @@ function Picker({ book, onPick }: { book: Book; onPick(o: BookOpening): void }) 
           title={lock ? lockText(lock) : due === 0 ? 'لا توجد تدريبات مستحقة' : undefined}
           onClick={() => useDrillStore.getState().trainDue()}
         >
-          Train due
+          تدرّب على المستحق
         </button>
       </div>
       {stats.trained > 0 && (
         <p className={styles.meta} data-testid="drill-stats">
-          Trained: {stats.trained} variation{stats.trained === 1 ? '' : 's'} · due: {stats.due}
+          التفرعات التي تدربت عليها: {stats.trained} · المستحقة: {stats.due}
         </p>
       )}
       {results.length === 0 ? (
         <p className={styles.note}>{dueOnly ? 'لا توجد تدريبات مستحقة.' : 'لم يتم العثور على افتتاحية.'}</p>
       ) : (
-        <ul className={styles.list} aria-label="Openings">
+        <ul className={styles.list} aria-label="الافتتاحيات">
           {results.map((o) => {
             const subs = book.countUnder(o);
             const d = dueLabel(schedule, o, now);
