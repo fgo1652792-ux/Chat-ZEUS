@@ -1,4 +1,6 @@
 import { Chess } from "chess.js";
+import { ChessRoom } from "./ChessRoom.js";
+export { ChessRoom };
 
 const APP_HTML = __APP_HTML__;
 const RESOURCE_URI = "ui://zeus-chess/board-v1";
@@ -202,7 +204,31 @@ export default {
     if (url.pathname === "/" || url.pathname === "/index.html") {
       return new Response(APP_HTML, { headers: { ...cors, "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
     }
-    if (url.pathname === "/health") return json({ ok: true, service: "zeus-chess-tutor", mcp: "/mcp" });
+    if (url.pathname === "/health") return json({ ok: true, service: "zeus-chess-platform", mcp: "/mcp" });
+    if (url.pathname === "/api/rooms" && request.method === "POST") {
+      if (!env?.CHESS_ROOM) return json({ error: "خدمة الغرف غير مهيأة." }, 503);
+      try {
+        const body = await request.json();
+        const roomId = crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+        const stub = env.CHESS_ROOM.get(env.CHESS_ROOM.idFromName(roomId));
+        const init = await stub.fetch("https://room/init", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...body, roomId })
+        });
+        if (!init.ok) return json({ error: "تعذّر إنشاء الغرفة." }, 500);
+        return json({ roomId, state: await init.json() }, 201);
+      } catch (error) { return json({ error: error?.message || "تعذّر إنشاء الغرفة." }, 400); }
+    }
+    const roomMatch = url.pathname.match(/^\\/api\\/rooms\\/([A-Z0-9]{6,12})(?:\\/(ws))?$/i);
+    if (roomMatch) {
+      if (!env?.CHESS_ROOM) return json({ error: "خدمة الغرف غير مهيأة." }, 503);
+      const roomId = roomMatch[1].toUpperCase();
+      const stub = env.CHESS_ROOM.get(env.CHESS_ROOM.idFromName(roomId));
+      if (roomMatch[2] === "ws") return stub.fetch(new Request("https://room/ws" + url.search, request));
+      if (request.method === "GET") return stub.fetch(new Request("https://room/state", request));
+      return json({ error: "طريقة غير مدعومة." }, 405);
+    }
     if (url.pathname === "/api/coach" && request.method === "POST") {
       try { return json(processMove(await request.json())); }
       catch (error) { return json({ error: error?.message || "Invalid move" }, 400); }
