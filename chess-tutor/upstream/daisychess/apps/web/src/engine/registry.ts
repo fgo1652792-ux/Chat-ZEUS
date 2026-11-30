@@ -218,7 +218,6 @@ export function browserEngines(env: RegistryEnv = currentEnv()): EngineDescripto
   const short = shortEngineName(sf);
   const isolated = env.crossOriginIsolated;
   const notIsolated = isolated ? {} : { reason: NOT_ISOLATED_REASON };
-  const fullBytes = fullBuildBytes();
   // No WebAssembly SIMD (every shipped build needs it) or no threads: unavailable with the reason.
   const support = (d: EngineDescriptor): EngineDescriptor => {
     const parsed = parseEngineKey(d.key);
