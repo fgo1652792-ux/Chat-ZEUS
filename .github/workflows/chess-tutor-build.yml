@@ -28,7 +28,19 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      - run: npm run build
+      - name: Install pnpm workspace
+        run: corepack prepare pnpm@12.11.2 --activate
+      - name: Install upstream workspace dependencies
+        working-directory: chess-tutor/upstream/daisychess
+        run: pnpm install --frozen-lockfile --filter @daisychess/web...
+      - name: Build the full chess application
+        working-directory: chess-tutor/upstream/daisychess
+        run: pnpm --filter @daisychess/web build
+      - name: Stage upstream app as Pages assets
+        run: |
+          rm -rf dist
+          mkdir -p dist
+          cp -a upstream/daisychess/apps/web/dist/. dist/
       - run: npm run build:worker
       - run: npm run test:worker
       - name: Commit deployable build output
