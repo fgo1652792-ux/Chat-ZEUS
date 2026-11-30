@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ensureProfile, profileFetch, readStoredProfile } from '../../profile/profileStore';
-import { useUiStore } from '../../store/uiStore';
 import styles from './CommunityPanel.module.css';
 const api=()=>window.location.origin;
 type Player={id:string;username:string;display_name:string;rating:number;games_played:number;wins:number};
 type Tournament={id:string;title:string;description:string;format:string;base_seconds:number;increment_seconds:number;max_players:number;status:string;players:number;creator_name:string};
 type Club={id:string;name:string;description:string;members:number;owner_name:string};
 export function CommunityPanel(){
- const setTab=useUiStore(s=>s.setActiveTab);
  const [players,setPlayers]=useState<Player[]>([]);
  const [tournaments,setTournaments]=useState<Tournament[]>([]);
  const [clubs,setClubs]=useState<Club[]>([]);
