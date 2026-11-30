@@ -105,8 +105,8 @@ function processMove(payload) {
 const toolSchemas = {
   open_chess_tutor: {
     name: "open_chess_tutor",
-    title: "Open chess tutor",
-    description: "Open the interactive Arabic chessboard at the current lesson position. Use this when the user wants to play or continue a chess lesson.",
+    title: "Open Zeus Chess",
+    description: "افتح منصة Zeus Chess التفاعلية لتشغيل الرقعة واللعب والتدريب والتحليل. استخدمها عندما يريد المستخدم فتح منصة الشطرنج.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     outputSchema: { type: "object", properties: { fen: { type: "string" }, pgn: { type: "string" }, instructions: { type: "string" } }, required: ["fen","pgn","instructions"] },
     _meta: { ui: { resourceUri: RESOURCE_URI, visibility: ["model","app"] }, "openai/outputTemplate": RESOURCE_URI }
@@ -149,13 +149,13 @@ function rpcError(id, code, message) { return { jsonrpc: "2.0", id, error: { cod
 
 async function handleMcp(request) {
   const body = await request.json();
-  if (Array.isArray(body)) return json(body.map(item => handleRpc(item)));
-  const response = handleRpc(body);
+  if (Array.isArray(body)) return json(body.map(item => handleRpc(item, request)));
+  const response = handleRpc(body, request);
   if (!response) return new Response(null, { status: 202, headers: cors });
   return json(response);
 }
 
-function handleRpc(message) {
+function handleRpc(message, request) {
   const { id, method, params = {} } = message || {};
   if (!method) return rpcError(id ?? null, -32600, "Invalid Request");
   if (method === "notifications/initialized" || method === "notifications/cancelled") return null;
@@ -164,12 +164,12 @@ function handleRpc(message) {
     return rpcResult(id, {
       protocolVersion: params.protocolVersion || "2025-03-26",
       capabilities: { tools: {}, resources: {} },
-      serverInfo: { name: "zeus-chess-tutor", version: "1.0.0" },
-      instructions: "مدرّب شطرنج عربي للمبتدئين. الرقعة تبدأ من الوضعية التي وصل إليها الدرس: 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6."
+      serverInfo: { name: "zeus-chess-platform", version: "0.5.0" },
+      instructions: "منصة Zeus Chess متكاملة. استخدم لوحة الشطرنج التفاعلية، وحالة FEN/PGN وأدوات النقلات لمساعدة اللاعب بالعربية. اشرح للمبتدئ خطوة بخطوة."
     });
   }
   if (method === "tools/list") return rpcResult(id, { tools: Object.values(toolSchemas) });
-  if (method === "resources/list") return rpcResult(id, { resources: [{ uri: RESOURCE_URI, name: "Chess tutor board", mimeType: "text/html;profile=mcp-app", description: "Interactive Arabic chessboard." }] });
+  if (method === "resources/list") return rpcResult(id, { resources: [{ uri: RESOURCE_URI, name: "ZEUS CHESS Platform", mimeType: "text/html;profile=mcp-app", description: "واجهة منصة شطرنج تفاعلية كاملة." }] });
   if (method === "resources/read") {
     if (params.uri !== RESOURCE_URI) return rpcError(id, -32002, "Resource not found");
     const origin = new URL(request.url).origin;
