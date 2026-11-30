@@ -7,10 +7,12 @@ export class Matchmaker extends DurableObject {
     const name=String(url.searchParams.get("name")||"لاعب").replace(/[<>]/g,"").trim().slice(0,24)||"لاعب";
     const baseSeconds=Math.max(0,Math.min(7200,Number(url.searchParams.get("baseSeconds")||600)));
     const incrementSeconds=Math.max(0,Math.min(60,Number(url.searchParams.get("incrementSeconds")||0)));
+    const userId=url.searchParams.get("userId")||null;
+    const rating=Math.max(100,Math.min(4000,Number(url.searchParams.get("rating")||1200)));
     const pair=new WebSocketPair();
     const [client,server]=Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({name,baseSeconds,incrementSeconds,queued:true,joinedAt:Date.now()});
+    server.serializeAttachment({name,baseSeconds,incrementSeconds,userId,rating,queued:true,joinedAt:Date.now()});
     const waiting=this.ctx.getWebSockets().filter(ws=>{
       if(ws===server)return false;
       try{return ws.deserializeAttachment()?.queued===true;}catch{return false;}
@@ -30,9 +32,9 @@ export class Matchmaker extends DurableObject {
         first.close(1011,"Room creation failed");server.close(1011,"Room creation failed");
       }else{
         first.serializeAttachment({...firstData,queued:false});
-        server.serializeAttachment({name,baseSeconds,incrementSeconds,queued:false,joinedAt:Date.now()});
-        first.send(JSON.stringify({type:"matched",roomId,color:"white"}));
-        server.send(JSON.stringify({type:"matched",roomId,color:"black"}));
+        server.serializeAttachment({name,baseSeconds,incrementSeconds,userId,rating,queued:false,joinedAt:Date.now()});
+        first.send(JSON.stringify({type:"matched",roomId,color:"white",opponent:{name,rating}}));
+        server.send(JSON.stringify({type:"matched",roomId,color:"black",opponent:{name:firstData.name,rating:firstData.rating}}));
         first.close(4000,"Matched");server.close(4000,"Matched");
       }
     }else{
